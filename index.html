@@ -5801,13 +5801,13 @@ window.M5UI = (() => {
     const source = mobile ? `<source media="(max-width:767px)" ${deferred ? 'data-scene-srcset' : 'srcset'}="${mobile}">` : '';
     return `<picture>${source}<img class="m5-film-poster" src="${deferred ? deferredPoster : src}" ${deferred ? `data-scene-poster="${src}"` : ''} alt="${esc(label)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></picture>`;
   }
-  function film(key, { mode = 'scroll', label = '', cls = '', eager = false, still = 'poster', deferred = false, manual = false } = {}) {
+  function film(key, { mode = 'scroll', label = '', cls = '', eager = false, still = 'poster', deferred = false, manual = false, preview = false } = {}) {
     const s = D.SCENES[key];
     if (WF()) return `<div class="m5-film ${cls}"><div class="m5-ph"><b>VIDEO</b><span>${esc(label || s.alt)}</span><span>Toma continua · ${mode === 'scroll' ? 'avanza al bajar y retrocede al subir' : mode === 'loop' ? 'loop sin sonido; se pausa fuera de pantalla' : 'plano final fijo'}</span></div></div>`;
-    const isStill = mode === 'still' || M.STATIC || Boolean(s.stillOnly) || reduce();
+    const isStill = mode === 'still' || M.STATIC || Boolean(s.stillOnly) || (reduce() && !preview);
     const src = isStill && still === 'fin' ? s.fin : s.poster; const srcM = isStill && still === 'fin' ? s.fin : s.posterM;
-    const control = !isStill && manual ? '<button type="button" class="mc-film-control" data-film-control>Ver escena</button>' : '';
-    return `<div class="m5-film ${cls}" ${deferred ? 'data-escena-vista' : ''} ${isStill ? '' : `data-film="${key}" data-mode="${mode}"`}>${scenePoster(src, srcM, s.alt, deferred, eager)}${isStill ? '' : '<span class="m5-film-load" aria-hidden="true">Cargando escena…</span>'}${control}</div>`;
+    const control = !isStill && (manual || preview) ? '<button type="button" class="mc-film-control" data-film-control>' + (preview ? 'Reproducir video' : 'Ver escena') + '</button>' : '';
+    return `<div class="m5-film ${cls}" ${deferred ? 'data-escena-vista' : ''} ${isStill ? '' : `data-film="${key}" data-mode="${mode}"${preview ? ' data-film-preview' : ''}`}>${scenePoster(src, srcM, s.alt, deferred, eager)}${isStill ? '' : '<span class="m5-film-load" aria-hidden="true">Cargando escena…</span>'}${control}</div>`;
   }
   // Cámara sobre imagen en alta (carrusel de máquinas, 13-10): un lienzo dibuja en cada cuadro el recorte de la foto
   // original (2752 px) y las capas de luz de cada lámpara. Sin video que buscar: va fluido y la ficha cambia con la cámara.
@@ -5857,13 +5857,25 @@ window.M5UI = (() => {
   addEventListener('pointerdown', unlockMobileHero, { capture: true, passive: true });
   addEventListener('wheel', onMobileHeroWheel, { capture: true, passive: true });
   addEventListener('keydown', onMobileHeroKeydown, true);
-  const requestedScenes = new Set();
+  const scenePlayback = new Map();
+  const wantsPlayback = p => p.control ? scenePlayback.get(p.sceneId) ?? (p.preview && !reduce()) : true;
+  function playScene(p) {
+    p.video?.play()?.catch(error => {
+      if (p.preview && error.name === 'NotAllowedError') {
+        scenePlayback.set(p.sceneId, false);
+        syncFilmButton(p);
+      }
+    });
+  }
   function syncFilmButton(p) {
     if (!p?.control) return;
-    p.control.hidden = reduce();
+    p.control.hidden = !p.preview && reduce();
+    p.el.toggleAttribute('data-film-user-play', p.preview && scenePlayback.get(p.sceneId) === true);
     const v = p.video;
-    const label = v?.error ? 'Reintentar escena' : v?.ended ? 'Volver a ver' :
-      requestedScenes.has(p.sceneId) ? 'Pausar escena' : v?.currentTime ? 'Continuar escena' : 'Ver escena';
+    const label = v?.error ? (p.preview ? 'Reintentar video' : 'Reintentar escena') : v?.ended ? 'Volver a ver' :
+      wantsPlayback(p) ? (p.preview ? 'Pausar video' : 'Pausar escena') :
+      v?.currentTime ? (p.preview ? 'Continuar video' : 'Continuar escena') :
+      p.preview ? 'Reproducir video' : 'Ver escena';
     if (p.control.textContent !== label) p.control.textContent = label;
   }
   function makePlayer(el) {
@@ -5872,30 +5884,32 @@ window.M5UI = (() => {
     const src = mode === 'scroll' || key === 'hero' ? (mob ? s.vm : s.vd) : s.vs;
     const control = el.querySelector('[data-film-control]');
     const sceneId = document.body.dataset.current + ':' + key;
-    const p = { el, key, s, mob, driver, mode, src, control, sceneId, started: false, video: null, cur: null };
+    const preview = el.hasAttribute('data-film-preview');
+    const p = { el, key, s, mob, driver, mode, src, control, sceneId, preview, started: false, video: null, cur: null };
     if (control) {
       syncFilmButton(p);
       control.addEventListener('click', () => {
-        if (reduce()) return;
+        if (reduce() && !p.preview) return;
         const v = p.video;
         if (v?.ended) v.currentTime = 0;
         if (v?.error) {
           v.classList.remove('is-on');
           v.load();
         }
-        if (requestedScenes.has(sceneId)) {
-          requestedScenes.delete(sceneId);
+        if (wantsPlayback(p)) {
+          scenePlayback.set(sceneId, false);
           v?.pause();
         } else {
-          requestedScenes.add(sceneId);
+          scenePlayback.set(sceneId, true);
           release();
           startLoading(p);
+          if (p.preview) playScene(p);
         }
         syncFilmButton(p);
         schedule();
       });
     }
-    if (prefersReduced()) { const img = el.querySelector('img'); if (img) img.src = s.fin; el.querySelectorAll('source').forEach((x) => x.remove()); p.reduced = true; }
+    if (!preview && prefersReduced()) { const img = el.querySelector('img'); if (img) img.src = s.fin; el.querySelectorAll('source').forEach((x) => x.remove()); p.reduced = true; }
     return p;
   }
   function startLoading(p) {
@@ -5925,12 +5939,12 @@ window.M5UI = (() => {
         if (host) host.classList.remove('is-loading', 'is-ready');
         v.classList.remove('is-on');
         const player = v.__scenePlayer;
-        if (player?.control) requestedScenes.delete(player.sceneId);
+        if (player?.control) scenePlayback.set(player.sceneId, false);
         syncFilmButton(player);
       });
       v.addEventListener('ended', () => {
         const player = v.__scenePlayer;
-        if (player?.control) requestedScenes.delete(player.sceneId);
+        if (player?.control) scenePlayback.set(player.sceneId, false);
         syncFilmButton(player);
       });
       const ready = () => { v.classList.add('is-on'); const host = v.parentElement; if (host) { host.classList.remove('is-loading'); host.classList.add('is-ready'); } schedule(); };
@@ -6051,13 +6065,15 @@ window.M5UI = (() => {
     for (const p of players) {
       const r = p.driver.getBoundingClientRect();
       const near = r.bottom > -vh * 0.5 && r.top < vh * 1.8;
-      const visible = r.bottom > 0 && r.top < vh;
-      const requested = !p.control || requestedScenes.has(p.sceneId);
-      if (requested && !reduce() && (p.el.hasAttribute('data-escena-vista') ? visible && r.height > 0 : near)) startLoading(p);
+      const inView = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+      const optedIn = p.preview && scenePlayback.get(p.sceneId) === true;
+      const visible = inView > 0 && (!p.preview || optedIn || inView >= r.height * 0.5);
+      const canPlay = wantsPlayback(p) && (!reduce() || optedIn);
+      if (canPlay && (p.el.hasAttribute('data-escena-vista') ? visible && r.height > 0 : near)) startLoading(p);
       if (p.mode === 'scroll' && near && scrub(p, progressOf(p.driver))) moving = true;
       if (p.mode !== 'scroll' && p.video) {
-        if (requested && visible && !document.hidden && !reduce() && !p.video.ended && !p.video.error) {
-          if (p.video.paused) p.video.play()?.catch(() => {});
+        if (canPlay && visible && !document.hidden && !p.video.ended && !p.video.error) {
+          if (p.video.paused) playScene(p);
         } else if (!p.video.paused) p.video.pause();
       }
       syncFilmButton(p);
@@ -6395,7 +6411,7 @@ ${mbar ? `<div class="m5-mbar" role="region" aria-label="Acción principal" iner
     const s = M.get(); const chosen = ui.biz || bizOf(s); const biz = D.BUSINESS[chosen] ? chosen : 'Hotel'; const B = D.BUSINESS[biz];
     const espacio = { Hotel:'hotel', Restaurante:'restaurante', 'Cafetería':'cafetería', 'Eventos o catering':'evento', OCS:'oficina', Conveniencia:'tienda', 'Panadería':'panadería' }[biz];
     const swap = ui.bizSwap; ui.bizSwap = false;
-    const tabs = D.BUSINESS_GROUPS.map((group) => `<div class="m5-buyer-group" role="group" aria-label="${esc(group.label)}"><span class="m5-buyer-label">${esc(group.label)}</span>${group.keys.map((k) => `<button type="button" class="m5-tab" id="tab-${D.BUSINESS[k].k}" aria-pressed="${k === biz}" data-a="biz-tab" data-v="${esc(k)}">${esc(k === 'Eventos o catering' ? 'Eventos' : k === 'OCS' ? 'Oficinas' : k)}</button>`).join('')}</div>`).join('');
+    const tabs = D.BUSINESS_GROUPS.flatMap(group => group.keys).map(k => `<button type="button" class="m5-tab" id="tab-${D.BUSINESS[k].k}" aria-controls="panel-biz" aria-pressed="${k === biz}" data-a="biz-tab" data-v="${esc(k)}">${k === biz ? icon('check', 16) : ''}${esc(k === 'Eventos o catering' ? 'Eventos' : k === 'OCS' ? 'Oficinas' : k)}</button>`).join('');
     const picked = new Set([...(s.lmi || []).map((x) => x.k), ...((s.proposal && s.proposal.status !== 'aceptada' && s.proposal.services) || [])]);
     const ALL = ['evento', 'catering', 'pop', 'activacion', 'capacitacion', 'ocs'];
     const svcCard = (k, i, tag = '') => {
@@ -6424,10 +6440,12 @@ ${mbar ? `<div class="m5-mbar" role="region" aria-label="Acción principal" iner
   <div class="cmp-inicio-cta"><button type="button" class="m5-btn r3-main" data-m10-unknown data-cierra-tarea="T1" data-cta-principal="cuentanos" data-evt="cta-cuentanos">Cuéntanos de tu negocio ${icon('arrow',18)}</button><button type="button" class="mc-btn mc-btn--sec" data-a="machine-shortcut" data-evt="ya-se-maquina">Ya sé qué máquina quiero</button></div>
 </section>
 <section class="ux-section" id="insumos"><div class="ux-wrap"><div class="ux-cafe-card"><div><span class="ux-eyebrow">Café e insumos</span><h2>¿Qué café e insumos puedo pedir?</h2><p class="r5-brandline">Elige café e insumos para tu negocio.</p><p>Elige una selección sugerida y ajústala, o selecciona tus productos uno por uno.</p></div><button type="button" class="m5-btn" data-m9-open>Ver packs y productos ${icon('arrow',18)}</button></div></div></section>
-<section class="ux-section" id="negocios" aria-labelledby="h-negocios"><div class="ux-wrap">
-  <div class="ux-head"><h2 id="h-negocios">Así se vería en tu ${esc(espacio)}</h2></div>
-  <div class="m5-buyer-groups" aria-label="Categorías de negocio">${tabs}</div>
-  <div class="ux-buyer-panel" id="panel-biz" aria-live="polite"><div class="ux-buyer-photo mc-buyer-scene">${V.film(B.scene, { mode:'once', deferred:true, manual:true, label:'Cómo se vería el café para ' + article(biz) })}</div></div>
+<section class="ux-section" id="negocios" aria-labelledby="h-negocios"><div class="ux-wrap mc-buyer-layout">
+  <div class="mc-buyer-copy">
+    <h2 id="h-negocios" aria-live="polite">Así se vería en tu ${esc(espacio)}</h2>
+    <div class="mc-buyer-options" role="group" aria-label="Tipo de negocio">${tabs}</div>
+  </div>
+  <div class="mc-buyer-scene" id="panel-biz">${V.film(B.scene, { mode:'once', deferred:true, preview:true, label:'Cómo se vería el café para ' + article(biz) })}</div>
 </div></section>
 <section class="ux-section ux-machine-scroll" id="maquinas" data-driver><div class="ux-wrap ux-machine-scroll-stage"><div class="ux-machine-visual">${V.cam('barras',{label:'Animación de las máquinas Marley Coffee'})}</div><div class="ux-cafe-card"><div><span class="ux-eyebrow">Máquina en comodato</span><span class="ux-machine-caption" data-machine-caption role="status" aria-live="polite" aria-atomic="true">Máquina Bar</span><h2>¿Qué máquina de café me prestan en comodato?</h2><h3 class="r5-machine-answer">${esc(D.MACHINES[B.machine].name)}: ${esc(D.MACHINES[B.machine].kind)}</h3><p class="r5-brandline">Una máquina para tu forma de servir.</p><p>${esc(D.MACHINES[B.machine].line)}</p><p>Prestamos la máquina; compras insumos cada mes y te orientamos según tu operación.</p></div><button type="button" class="m5-btn" data-a="quote">Armar mi solución ${icon('arrow',18)}</button></div></div></section>
 <section class="ux-section" id="servicios"><div class="ux-wrap"><div class="ux-head"><div><span class="ux-eyebrow">Más para tu negocio</span><h2>Servicios y experiencias.</h2></div><p>Agrega lo que te interese a tu propuesta.</p></div><details class="m5-more"><summary>Explorar servicios disponibles</summary>${bento}</details><p class="m5-cta-note">Servicios y condiciones sujetos a confirmación.</p><details class="m5-more"><summary>¿Creas contenido sobre café o gastronomía?</summary><p>Conversemos sobre una posible colaboración.</p><button type="button" class="m5-btn m5-btn--ghost" data-a="creator-interest">Conversar sobre una alianza</button></details></div></section>
@@ -25245,7 +25263,7 @@ body[data-current="C09"] #m4-main{padding-bottom:24px!important}
   }, true);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && overlayEl && !overlayEl.hidden) closeMail(); });
 })();
-</script><link rel="stylesheet" href="recursos/marca/piloto-premium.css?v=20261123"><link rel="stylesheet" href="recursos/marca/componentes.css?v=20261202flujos">
+</script><link rel="stylesheet" href="recursos/marca/piloto-premium.css?v=20261123"><link rel="stylesheet" href="recursos/marca/componentes.css?v=20261202escena">
 <script>
 (() => {
   const app = document.getElementById('app');

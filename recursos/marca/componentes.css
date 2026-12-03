@@ -6,6 +6,7 @@
   --mc-line: #e6e6e6;
   --mc-muted: #5c5c5c;
   --mc-yellow: #f7be00;
+  --mc-title: Festivo, Impact, sans-serif;
   --mc-copy: Fabriga, Arial, sans-serif;
   /* Medidas de referencia Figma, ajustadas al alto máximo de Marley. */
   --mc-gutter: 16px;
@@ -41,7 +42,7 @@ body:is([data-current^="C"],[data-current^="R"]) :is(#app,#crm-v2-root) :where(*
   font-variant-numeric: tabular-nums;
 }
 body:is([data-current^="C"],[data-current^="R"]) :is(#app,#crm-v2-root) :is(h1,h2,h3,.cmp-home-maquina h4) {
-  font-family: Festivo, Impact, sans-serif !important;
+  font-family: var(--mc-title) !important;
   font-weight: 500 !important;
 }
 body:is([data-current^="C"],[data-current^="R"]) :is(#app,#crm-v2-root) :is(button,input,select,textarea) {
@@ -935,17 +936,56 @@ body[data-current="C02"] #app .cmp-home-maquina dd { margin: 0; text-align: righ
 body[data-current="C02"] #app #negocios #panel-biz {
   display: block;
   min-height: 0 !important;
-  background: none;
-  border-radius: 12px;
+  margin: 0 !important;
+  background: #161616;
+  border-radius: 16px;
 }
-body[data-current="C02"] #app #negocios .mc-buyer-scene {
+body[data-current="C02"] #app #negocios .mc-buyer-layout {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 16px;
+  align-items: center;
+}
+body[data-current="C02"] #app #negocios #h-negocios {
+  margin: 0 0 14px;
+  font-size: clamp(28px, 3.1vw, 46px);
+  line-height: 1.05;
+  text-wrap: balance;
+}
+#app #negocios .mc-buyer-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-inline-size: 440px;
+}
+body[data-current="C02"] #app #negocios .mc-buyer-options .m5-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 13px;
+  font-size: 15px !important;
+  letter-spacing: 0;
+  text-transform: none;
+}
+#app #negocios .mc-buyer-options .m5-tab svg { flex: none; }
+#app #negocios .mc-buyer-options .m5-tab[aria-pressed="true"] {
+  background: var(--mc-yellow);
+  border-color: var(--mc-ink);
+  color: var(--mc-ink);
+}
+#app #negocios .mc-buyer-scene .m5-film {
   width: 100%;
-  height: clamp(168px,23vw,274px);
+  height: auto;
   min-height: 0;
-  max-height: none;
-  border-radius: 12px;
+  aspect-ratio: 1280 / 714;
 }
-body[data-current="C02"] #app #negocios .mc-buyer-scene .m5-film { min-height: 0; }
+#app #negocios .mc-buyer-scene .m5-film :is(.m5-film-poster, video) { object-fit: contain; }
+#app #negocios .m5-film-load { top: 10px; bottom: auto; }
+@media (prefers-reduced-motion: reduce) {
+  #app #negocios [data-film-user-play] .m5-film-vid { visibility: visible; transition: none; }
+}
 body[data-current="C02"] #app .mc-home-recursos > h2 { margin: 0; }
 body[data-current="C02"] #app .mc-home-recursos > .ux-section,
 body[data-current="C02"] #app .mc-home-recursos > .r3-c02-product-pair { margin: 16px 0 0 !important; padding: 0 !important; }
@@ -976,7 +1016,10 @@ body[data-current="C02"] #app .mc-home-recursos > .r3-c02-end-actions { margin-t
   body[data-current="C02"] #app .mc-home-recursos :is(.r7-fold,.r3-services-fold,.cmp-plegado) { margin: 0 !important; }
   body[data-current="C02"] #app #condiciones details.cmp-detalle-c { margin-top: 0 !important; }
   body[data-current="C02"] #app #condiciones .cmp-inicio-cta { margin: 0 !important; }
-  body[data-current="C02"] #app #negocios .mc-buyer-scene { height: 208px; }
+  body[data-current="C02"] #app #negocios .mc-buyer-layout {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: clamp(24px,4vw,56px);
+  }
   body[data-current="C02"] #app .m5-c02 .m5-foot { padding-block: 12px; }
 }
 @media (max-width: 767px) {
@@ -986,7 +1029,6 @@ body[data-current="C02"] #app .mc-home-recursos > .r3-c02-end-actions { margin-t
   body[data-current="C02"] #app :is(.ux-hero-actions,#condiciones) [data-cta-principal="cuentanos"] { width: 100%; }
   body[data-current="C02"] #app .m5-c02 #m4-main > .ux-hero .ux-hero-copy { padding-inline: 0 !important; }
   body[data-current="C02"] #app #negocios > .ux-wrap { width: 100%; padding-inline: 0 !important; }
-  body[data-current="C02"] #app #negocios #panel-biz .mc-buyer-scene { height: 155px !important; max-height: none !important; }
   body[data-current="C02"] #app .mc-home-recursos :is(.r7-c02-fold,.r3-services-fold,.cmp-plegado) { margin-block: 12px 0 !important; }
 }
 body[data-current="C04"] #app .r4-diag .r5-single-question .m5-opts {
