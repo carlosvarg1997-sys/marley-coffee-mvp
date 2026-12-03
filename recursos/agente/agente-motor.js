@@ -8,7 +8,7 @@
 (function () {
   "use strict";
   if (window.MarleyAgente) return;
-  var RUTA = "recursos/agente/agente-motor-nucleo.js";
+  var RUTA = "recursos/agente/agente-motor-nucleo.js?v=20261203conversacion";
   var carga = null;
   var pendientes = [];
   var nucleo = function () { return window.MarleyAgenteNucleo || null; };

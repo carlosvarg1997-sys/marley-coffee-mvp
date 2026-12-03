@@ -172,8 +172,8 @@ body[data-current] #app :is(.mc-price-value,.mp-prod-precio,.mp-fila-precio,.mp-
 #app .cmp-cruce-card img { aspect-ratio: 4/5; }
 #app .cmp-resumen-card > p:first-child { margin: 0 0 8px; }
 
-/* En celular las pestañas se desplazan dentro de su propia región. */
-#app :is(.mp-tabs,.m5-stage-tabs) {
+/* Las etapas largas se desplazan. El portal muestra sus cuatro destinos completos. */
+#app .m5-stage-tabs {
   display: flex;
   flex-wrap: nowrap !important;
   gap: 8px;
@@ -196,6 +196,8 @@ body[data-current] #app :is(.mc-price-value,.mp-prod-precio,.mp-fila-precio,.mp-
   color: var(--mc-ink) !important;
   white-space: nowrap;
 }
+#app .mp-tabs { gap: 6px; margin-block: 12px 0; }
+#app .mp-tabs .mp-tab { white-space: normal; padding-inline: 6px; }
 #app :is(.mp-tab,.m5-stage-tabs .m5-tab):is(.is-activa,[aria-selected="true"],[aria-pressed="true"]) {
   border-color: var(--mc-ink) !important;
   background: var(--mc-ink) !important;
@@ -412,10 +414,9 @@ body[data-current] #app .r3-step-guide li > span {
   #app .mp-guia { padding: 12px; }
   #app .mp-nota { margin-top: 16px; }
   #app .cmp-acciones .mc-btn--main { order: -1; }
-  #app :is(.mp-tabs,.m5-stage-tabs) {
+  #app .m5-stage-tabs {
     mask-image: linear-gradient(to right, black calc(100% - 14px), transparent);
   }
-  #app .mp-tabs:has(.mp-tab:last-child:is(:focus,[aria-selected="true"])),
   #app .m5-stage-tabs:has(.m5-tab:last-child:is(:focus,[aria-pressed="true"])) { mask-image: none; }
   #app .cmp-sec { padding-block: 24px; }
   #app .r4-acciones [data-r4-next], #app .r5-mobile-final-action [data-r4-next] { width: 100%; min-height: 52px; }

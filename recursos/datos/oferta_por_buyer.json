@@ -53,7 +53,7 @@
         "revolvedores",
         "vaso65"
       ],
-      "mensaje": "Café a tu ritmo: el equipo se sirve cuando quiere y la reposición llega antes de que se acabe.",
+      "mensaje": "Tu equipo se sirve cuando quiere. Estima el consumo por persona para organizar la reposición.",
       "etiqueta": "Oficinas"
     },
     {
@@ -70,7 +70,7 @@
         "azucar",
         "revolvedores"
       ],
-      "mensaje": "A tu ritmo de evento: café para llevar en cada jornada, con insumos listos antes del montaje.",
+      "mensaje": "Planifica el café para llevar según la jornada, la asistencia y el montaje de tu evento.",
       "etiqueta": "Eventos o catering"
     },
     {
@@ -85,7 +85,7 @@
         "azucar",
         "revolvedores"
       ],
-      "mensaje": "A tu ritmo de servicio: el mismo café en cada mesa, sin barista.",
+      "mensaje": "Sirve café en cada mesa. Revisa qué equipo se ajusta a tu carta y a la forma de atender.",
       "etiqueta": "Restaurantes"
     },
     {

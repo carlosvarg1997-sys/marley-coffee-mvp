@@ -7,7 +7,7 @@
     'metodo-campo', 'tazas-campo', 'personas-campos', 'venta-campos', 'resultado-titulo',
     'resultado-vacio', 'resultado', 'cifra', 'cifra-etiqueta', 'desglose', 'resultado-nota',
     'formula', 'continuar', 'continuar-nota', 'error-calculo', 'estado-calculo',
-    'calcular', 'ejemplo', 'nota-ejemplo', 'volver'
+    'calcular', 'ejemplo', 'ejemplo-guia', 'nota-ejemplo', 'volver'
   ].map(id => [id, document.getElementById(id)]));
   const params = new URLSearchParams(location.search);
   const origin = {
@@ -19,7 +19,10 @@
   };
   const source = Object.hasOwn(origin, params.get('desde')) ? params.get('desde') : 'empresas';
   const fromPortal = source === 'portal';
+  const withOrigin = href => window.MarleyCalculadoraContexto?.link(href) || href;
+  const offices = params.get('landing') === 'oficinas' || params.get('contexto') === 'oficina';
   const modes = [...document.querySelectorAll('[name="modo"]')];
+  const guideTexts = document.querySelectorAll('[data-taza-guia]');
   const numericFields = [...form.querySelectorAll('input')];
   const clp = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' });
   const decimal = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2 });
@@ -67,6 +70,7 @@
   function leaveExample() {
     beforeExample = null;
     view.ejemplo.textContent = 'Ver un ejemplo';
+    view['ejemplo-guia'].textContent = 'Cargar un ejemplo';
   }
 
   function enableGroup(group, active) {
@@ -91,6 +95,7 @@
   function setupMode() {
     const perPerson = !selling && fields.metodo.value === 'personas';
     for (const radio of modes) radio.checked = (radio.value === 'venta') === selling;
+    for (const text of guideTexts) text.hidden = text.dataset.tazaGuia !== (selling ? 'venta' : 'consumo');
     view['metodo-campo'].hidden = selling;
     view['tazas-campo'].hidden = perPerson;
     fields.tazas.disabled = perPerson;
@@ -193,16 +198,17 @@
     if (event && !beforeExample) track('calculator_use');
   }
 
+  view.volver.href = withOrigin(origin[source]?.[0] || 'index.html#C02');
   if (origin[source]) {
-    view.volver.href = origin[source][0];
     view.volver.textContent = origin[source][1];
   }
+  view.continuar.href = withOrigin(fromPortal ? origin.portal[0] : 'index.html?origen=calculadora#C04');
   if (fromPortal) {
-    view.continuar.href = origin.portal[0];
     view.continuar.firstChild.textContent = 'Volver a mi pedido de reposición ';
     view['continuar-nota'].textContent = 'Puedes ajustar las cantidades en tu pedido antes de confirmarlo.';
   }
 
+  if (offices && !selling && !fromPortal) fields.metodo.value = 'personas';
   restoreDraft();
   setupMode();
   for (const radio of modes) {
@@ -225,7 +231,7 @@
     saveDraft();
   });
   form.addEventListener('submit', calculate);
-  view.ejemplo.addEventListener('click', () => {
+  function toggleExample() {
     if (beforeExample) {
       const previous = beforeExample;
       leaveExample();
@@ -238,6 +244,7 @@
     }
     beforeExample = { ...snapshot(), calculated: Boolean(estimate) };
     view.ejemplo.textContent = 'Restaurar mis datos';
+    view['ejemplo-guia'].textContent = 'Restaurar mis datos';
     fields.metodo.value = 'tazas';
     fields.tazas.value = selling ? 45 : 40;
     fields.dias.value = selling ? 26 : 22;
@@ -248,7 +255,9 @@
     fields.pesoBolsa.value = 907;
     setupMode();
     calculate();
-  });
+  }
+  view.ejemplo.addEventListener('click', toggleExample);
+  view['ejemplo-guia'].addEventListener('click', toggleExample);
   view.continuar.addEventListener('click', () => {
     if (beforeExample) return;
     if (estimate && fromPortal) remember('marley_calculadora_reposicion_v1', { ...estimate, created: Date.now() });

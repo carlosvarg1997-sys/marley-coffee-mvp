@@ -106,10 +106,10 @@
     }
     const comprador = m.rol === 'comprador';
     const clase = comprador ? 'comprador' : (m.envio ? 'equipo' : 'agente');
-    const autor = comprador ? 'Tú' : (m.envio ? `Mensaje simulado por ${CANAL[m.canal] || m.canal}` : 'Asistente de IA de Marley');
+    const autor = comprador ? 'Tú' : (m.envio && m.canal === 'web' ? 'Equipo Marley' : m.envio ? `Mensaje simulado por ${CANAL[m.canal] || m.canal}` : 'Asistente de IA de Marley');
     // Lo que Marketing o Ventas envían (simulado) aparece como vista previa del correo o WhatsApp.
     const cuerpo = m.envio
-      ? `<section class="agente-card agente-preview" data-agente-envio data-canal="${esc(m.canal)}"><h3>Vista previa (simulación)</h3><p class="agente-nota">${esc(CANAL[m.canal] || m.canal)} · para ${esc(m.para || 'contacto registrado')}</p><p>${esc(m.texto)}</p><p class="agente-nota">Aprobado por una persona de Marley. No salió nada real.</p></section>`
+      ? `<section class="agente-card agente-preview" data-agente-envio data-canal="${esc(m.canal)}"><h3>${m.canal === 'web' ? 'Respuesta del equipo (simulación)' : 'Vista previa (simulación)'}</h3><p>${esc(m.texto)}</p><p class="agente-nota">Aprobó ${esc(m.aprobadoPor || 'una persona de Marley')} · ${esc(CANAL[m.canal] || m.canal)}</p></section>`
       : `<p class="agente-texto">${esc(m.texto)}</p>`;
     return `<article class="agente-msg agente-msg--${clase}" data-agente-mensaje data-rol="${esc(m.rol)}">
       <p class="agente-autor">${esc(autor)}</p>
@@ -132,7 +132,7 @@
     const panel = modo === 'panel';
     const id = (nombre) => (panel ? ` id="${nombre}"` : '');
     const cab = panel
-      ? `<header class="agente-cab"><div><p class="agente-kicker">Marley Coffee Empresas · simulación</p><h2${id('m7-title')} data-agente-parte="titulo" tabindex="-1">Te ayudamos a decidir</h2><p${id('agente-aviso')} class="agente-aviso">Asistente de IA de Marley; una persona revisa precios y excepciones. Sin envíos reales.</p></div><button type="button" class="agente-cerrar" data-agente-cerrar aria-label="Cerrar el asistente">×</button></header>`
+      ? `<header class="agente-cab"><div><p class="agente-kicker" data-agente-parte="marca">Marley Coffee Empresas · simulación</p><h2${id('m7-title')} data-agente-parte="titulo" tabindex="-1">Te ayudamos a decidir</h2><p${id('agente-aviso')} class="agente-aviso" data-agente-parte="aviso">Asistente de IA de Marley. El equipo revisa precios y excepciones.</p></div><button type="button" class="agente-cerrar" data-agente-cerrar aria-label="Cerrar el asistente">×</button></header>`
       : `<header class="agente-cab agente-cab--incrustado"><div><p class="agente-kicker">Marley Coffee Empresas · simulación</p><h3 class="agente-titulo" data-agente-parte="titulo" tabindex="-1">Asistente de Marley</h3><p class="agente-aviso">Asistente de IA de Marley; una persona revisa precios y excepciones. Sin envíos reales.</p></div></header>`;
     const hoja = panel
       ? `<section class="agente-hoja" data-agente-estado="asistente" role="dialog" aria-modal="true" aria-labelledby="m7-title" aria-describedby="agente-aviso">`
@@ -169,13 +169,15 @@
 
   // ---------- Una instancia del chat (panel o incrustado) ----------
   function crearChat(raiz, modo) {
-    const est = { ocupado: false, pendiente: null, disparador: null };
+    const est = { ocupado: false, pendiente: null, disparador: null, ejemplo: false };
     const q = (sel) => raiz.querySelector(sel);
     const hoja = () => raiz.querySelector('.agente-hoja');
 
     function pintarChips(lista) {
       const caja = q('[data-agente-parte="chips"]');
-      const items = Array.isArray(lista) ? lista : [];
+      const items = Array.isArray(lista) ? lista.slice() : [];
+      const consulta = window.M4?.get()?.lead?.consultaConversacional;
+      if (rutaActual() === 'C02' && consulta?.estado === 'respondida' && consulta.permiteRespuestaWeb && !A.estado.get()?.ejemploOficina) items.unshift({ id: 'ej-oficina:aclarar', texto: 'Responder a Ventas' });
       caja.innerHTML = items.map((c) => `<button type="button" class="agente-chip" data-agente-chip="${esc(c.id)}">${esc(c.texto)}</button>`).join('');
       caja.hidden = items.length === 0 || est.ocupado;
     }
@@ -188,6 +190,16 @@
       banner.className = 'agente-estado' + (info ? ' agente-estado--' + (info.estado === 'persona-unida' ? 'unida' : 'espera') : '');
       banner.textContent = info ? info.texto : '';
     }
+    function pintarContexto() {
+      if (modo !== 'panel') return;
+      const consulta = window.M4?.get()?.lead?.consultaConversacional;
+      const ejemplo = rutaActual() === 'C02' && (est.ejemplo || Boolean(A.estado.get()?.ejemploOficina) || Boolean(consulta));
+      hoja().toggleAttribute('data-agente-ejemplo-activo', ejemplo);
+      q('.agente-acciones').hidden = ejemplo && !consulta;
+      q('[data-agente-parte="titulo"]').textContent = ejemplo ? 'Consulta de café para oficinas' : 'Te ayudamos a decidir';
+      q('[data-agente-parte="marca"]').textContent = ejemplo ? 'Marley · Caso de prueba' : 'Marley Coffee Empresas · simulación';
+      q('[data-agente-parte="aviso"]').textContent = ejemplo ? 'Asistente de IA con revisión del equipo.' : 'Asistente de IA de Marley. El equipo revisa precios y excepciones.';
+    }
     function render() {
       const log = q('[data-agente-parte="log"]');
       if (!log) return;
@@ -197,6 +209,7 @@
       const ultimo = items.slice().reverse().find((m) => m.rol === 'agente' && !m.envio);
       pintarChips(ultimo && Array.isArray(ultimo.chips) ? ultimo.chips : []);
       pintarEstado();
+      pintarContexto();
       log.scrollTop = log.scrollHeight;
     }
     function setOcupado(v) {
@@ -229,12 +242,15 @@
         try { salida = A.motor.responder(contexto, Object.assign({}, entrada, etiqueta ? { etiqueta } : {})); } catch (_) { salida = null; }
         est.pendiente = null;
         est.ocupado = false;
+        if (entrada.opcion === 'ej-oficina:salir') est.ejemplo = false;
         setOcupado(false);
         render();
+        window.MarleyRecorrido?.reveal(q('[data-agente-parte="log"]')?.lastElementChild);
         const acciones = salida && Array.isArray(salida.acciones) ? salida.acciones : [];
         if (contexto.cuentaId === cuentaActual() && esRutaComprador()) acciones.filter((a) => a.tipo === 'ir-pestana').forEach((a) => irPestana(a.pestana));
         const campo = q('[data-agente-parte="entrada"]');
-        if (campo && !raiz.hidden && modo === 'panel') campo.focus();
+        const primerPaso = q('[data-agente-parte="chips"]:not([hidden]) [data-agente-chip]');
+        if (!raiz.hidden && modo === 'panel') (etiqueta && primerPaso ? primerPaso : campo)?.focus({ preventScroll: true });
       }, ESPERA());
     }
     function onClick(ev) {
@@ -243,6 +259,7 @@
       if (t.closest('[data-agente-cerrar]')) { cerrar(); return; }
       if (est.ocupado) return;
       const chipEl = t.closest('[data-agente-chip]');
+      if (chipEl?.dataset.agenteChip === 'ej-oficina:crm' && rutaActual() === 'C02') { cerrar(); location.hash = '#R00'; return; }
       if (chipEl) { enviar({ opcion: chipEl.dataset.agenteChip }, chipEl.textContent.trim()); return; }
       const acc = t.closest('[data-agente-accion]');
       if (acc && acc.dataset.agenteAccion === 'derivar-persona') enviar({ opcion: 'persona' }, 'Hablar con una persona');
@@ -257,15 +274,17 @@
       if (ev.shiftKey && document.activeElement === primero) { ev.preventDefault(); ultimo.focus(); }
       else if (!ev.shiftKey && document.activeElement === ultimo) { ev.preventDefault(); primero.focus(); }
     }
-    function abrir(origen) {
+    function abrir(origen, ejemplo) {
       est.disparador = origen || document.activeElement;
+      est.ejemplo = Boolean(ejemplo);
       raiz.hidden = false;
       sincronizarIds();
       document.body.classList.add('agente-abierto');
       render();
       const t = q('[data-agente-parte="titulo"]');
       if (t) t.focus({ preventScroll: true });
-      if (!historial().length && !est.ocupado) enviar({ opcion: 'inicio' }, '');
+      if (ejemplo && !window.M4?.get()?.lead?.consultaConversacional && !A.estado.get()?.ejemploOficina) enviar({ opcion: 'ej-oficina:iniciar' }, '');
+      else if (!historial().length && !est.ocupado) enviar({ opcion: 'inicio' }, '');
     }
     function cerrar() {
       if (modo !== 'panel' || raiz.hidden) return;
@@ -365,7 +384,7 @@
   panel = crearPanel();
   sincronizarIds();
   window.MarleyAgenteClienteNucleo = {
-    abrir: (o) => panel.abrir(o),
+    abrir: (o, ejemplo) => panel.abrir(o, ejemplo),
     cerrar: () => panel.cerrar(),
     esRuta: esRutaComprador,
     montar: (host) => montarIncrustado(host),

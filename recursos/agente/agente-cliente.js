@@ -21,7 +21,7 @@
       hoja = new Promise(function (ok, mal) {
         var l = document.createElement("link");
         l.rel = "stylesheet";
-        l.href = "recursos/agente/agente-hoja.css?v=20261203fuentes";
+        l.href = "recursos/agente/agente-hoja.css?v=20261203conversacion";
         l.onload = ok;
         l.onerror = function () { hoja = null; mal(new Error("No se pudo cargar la hoja del chat.")); };
         document.head.appendChild(l);
@@ -37,7 +37,7 @@
       }).then(function () {
         return new Promise(function (ok, mal) {
           var s = document.createElement("script");
-          s.src = "recursos/agente/agente-cliente-nucleo.js";
+          s.src = "recursos/agente/agente-cliente-nucleo.js?v=20261203conversacion";
           s.onload = function () { ok(window.MarleyAgenteClienteNucleo); };
           s.onerror = function () { chat = null; mal(new Error("No se pudo cargar el chat.")); };
           document.head.appendChild(s);
@@ -52,8 +52,15 @@
     if (!b || !/^C0[1-9]$/.test(ruta())) return;
     ev.preventDefault();
     ev.stopImmediatePropagation();
-    cargarChat().then(function (c) { c.abrir(b); }).catch(function () {});
+    cargarChat().then(function (c) { c.abrir(b, b.hasAttribute('data-agente-ejemplo')); }).catch(function () {});
   }, true);
+
+  const inicio = new URLSearchParams(location.search).get('conversacion');
+  if (ruta() === 'C02' && ['oficina', 'retomar'].includes(inicio)) {
+    cargarChat().then(c => {
+      if (ruta() === 'C02') c.abrir(document.querySelector('[data-agente-ejemplo]'), inicio === 'oficina');
+    }).catch(() => {});
+  }
 
   // Chat incrustado en #agente-portal (lo pone B2 en el portal). Se monta cuando aparece el contenedor,
   // también después de cada render del portal, que puede reemplazarlo. Nada se superpone a la página.

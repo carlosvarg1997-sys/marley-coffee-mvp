@@ -11,7 +11,7 @@
   var M = window.M4, C = window.M4C, D = window.M4D || {};
   var OF = null, cargando = null;
   var portalCarga = null;
-  var ui = { selector: false, verProductos: false, contacto: false, borrador: null, editando: false, error: '' };
+  var ui = { selector: false, verProductos: true, contacto: false, borrador: null, editando: false, error: '' };
   var OFERTA = 'recursos/datos/oferta_por_buyer.json';
   var GUIA = 'recursos/portal/guia-elegir-maquina.html';
   var RESPALDO = 'recursos/productos/catalog/consumibles.webp';
@@ -78,7 +78,7 @@
       st.compra = Object.assign({}, st.compra || {}, { origen: 'sabe-maquina' });
     });
     ui.selector = false; ui.editando = false;
-    ir('C05');
+    window.M9Catalog.finishExploration({ skipProducts: true, target: 'C05' });
   }
   function aceptar() {
     M.acceptProposal();
@@ -108,7 +108,8 @@
         '<button type="button" class="cmp-step" data-pack-cant="' + esc(l.id) + ':1" aria-label="Agregar uno de ' + esc(l.t) + '">+</button></div></div></article>';
     }).join('');
     return '<section id="pack-productos" class="cmp-detalle" aria-label="Productos del pack"><p class="cmp-hint">Desliza para ver cada producto. Cambia una cantidad y el total se recalcula.</p>' +
-      '<div class="cmp-deck" tabindex="0" role="region" aria-label="Lista deslizable de productos">' + cards + '</div>' +
+      '<div class="mc-proceso-controles cmp-deck-controls" hidden><button type="button" data-mc-maquina-anterior aria-controls="cmp-deck">Anterior</button><span data-mc-maquina-estado role="status"></span><button type="button" data-mc-maquina-siguiente aria-controls="cmp-deck">Siguiente</button></div>' +
+      '<div class="cmp-deck" id="cmp-deck" tabindex="0" role="region" aria-label="Lista deslizable de productos">' + cards + '</div>' +
       '<p class="cmp-fijos">Kit de instalación: ' + clp(p.kit) + ' · Filtro: ' + clp(p.filtro) + ' <small>referenciales, sin IVA</small></p>' +
       '<p class="cmp-total-bar mc-price" aria-live="polite"><span class="mc-price-label">Total neto referencial</span><b class="mc-price-value" data-pack-total="' + p.total + '">' + clp(p.total) + '</b><small>+ IVA · referencial</small></p>' +
       '<p class="cmp-error" role="status">' + esc(ui.error) + '</p>' +
@@ -156,13 +157,13 @@
     var scene = window.M4D.BUSINESS[s.answers?.negocio || com?.negocio]?.scene || 'hotel';
     var ejemplo = '<figure class="mc-pack-scene"><figcaption>Así se vería el café en tu ' +
       esc(({Hotel:'hotel',Restaurante:'restaurante','Cafetería':'cafetería',Oficinas:'oficina',OCS:'oficina'})[s.answers?.negocio] || 'negocio') +
-      '</figcaption>' + window.M5UI.film(scene, { mode: 'once', deferred: true, manual: true }) + '</figure>';
+      '</figcaption>' + window.M5UI.film(scene, { mode: 'loop', deferred: true }) + '</figure>';
     var saludo = com && com.mensaje ? '<p class="cmp-saludo" data-saludo>' + esc(com.mensaje) + '</p>' : '';
     var motivo = s.catalogJourney?.machineSource === 'cliente' ? 'Tu elección. Consumo por confirmar.' : window.R5?.porque?.(s, maquina.key) || mq.kind;
     var extra = s.compra && s.compra.extra ? '<p class="cmp-ok">Registramos tu interés en la taza. Tu ejecutivo confirma el precio.</p>' : '';
     // DS4: desde 1024 px, la máquina a la izquierda y una tarjeta fija a la derecha con
     // el total y las acciones. DS5: la máquina sale de #pack-resumen; el resumen queda
-    // solo con miniaturas (≤96 px), cantidad, total + IVA y «Ver mis productos».
+    // con el total y el acceso a la pasarela. Las líneas se muestran desde el inicio.
     return '<section class="cmp-sec" aria-labelledby="cmp-pack-t"><div class="cmp-wrap cmp-pack-wrap">' +
       cabecera('', titulo, '', 'cmp-pack-t') + saludo +
       '<div class="cmp-pack">' +
@@ -179,6 +180,7 @@
       '</div>' + (ui.verProductos ? detalle(p) : '<div id="pack-productos" hidden></div>') + (ui.contacto ? contactoHTML(s) : '') +
       '<section class="cmp-cambios mc-card" aria-label="Cambios a tu pack"><details><summary>Ver opciones para cambiar tu pack</summary><div class="cmp-cambios-lista"><button type="button" class="cmp-link" data-pack-accion="cambiar-maquina" data-evt="pack-cambiar-maquina">Cambiar máquina</button><button type="button" class="cmp-link" data-pack-accion="cambiar-respuestas" data-evt="pack-cambiar-respuestas">Cambiar respuestas</button><button type="button" class="cmp-link" data-pack-accion="guardar-despues" data-evt="guardar-propuesta">Guardar y seguir después</button><details><summary>Ver la guía y hablar con el asistente</summary><a class="cmp-link" href="' + esc(guiaHref(s)) + '" data-evt="lead-magnet-guia-maquina">Guía para elegir máquina</a><button type="button" class="cmp-link" data-m7-open="ayuda" data-evt="pack-abrir-ayuda">Te ayudamos a decidir</button></details></div></details></section>' +
       (ui.contacto ? '' : '<div class="cmp-cierre"><div class="cmp-acciones">' + botonAceptar() + '</div></div>') +
+      '<button type="button" class="mc-motion-choice" data-mc-motion>Reducir movimiento</button>' +
       '</div></section>';
   }
   function selectorHTML(s) {
@@ -195,9 +197,11 @@
   }
   function pantallaC06(s, p) {
     var mq = maquinaDe(s);
+    var folio = s.lead?.id || s.proposal?.id;
     var extra = s.compra && s.compra.extra ? '<p class="cmp-nota">Interés registrado en la taza Marley. Tu ejecutivo confirma el precio por separado.</p>' : '';
     return '<section class="cmp-sec cmp-confirm"><div class="cmp-wrap">' +
       cabecera('Confirmación de prueba', 'Guardamos tu solicitud', 'El precio, la disponibilidad y la instalación quedan pendientes de revisión por el equipo.', 'cmp-c06-t') +
+      (folio ? '<p class="cmp-nota" data-solicitud-folio>Folio de seguimiento <strong>' + esc(folio) + '</strong>. Lo verás también en tu portal.</p>' : '') +
       '<div class="cmp-resumen-card mc-card"><p><b>' + esc(mq.m.name) + '</b> en comodato · ' + p.enPack.length + ' productos</p><p class="mc-price"><span class="mc-price-label">Total neto referencial</span><strong class="mc-price-value">' + clp(p.total) + '</strong><small>+ IVA · referencial</small></p></div>' + extra +
       '<div class="cmp-acciones"><a class="m5-btn mc-btn mc-btn--main" href="#C09" data-go="C09" data-cierra-tarea="T3" data-cta-principal="ir-portal" data-evt="ir-a-mi-portal">Ir a mi portal</a></div>' +
       '</div></section>';
@@ -259,7 +263,7 @@
     cargarCss('recursos/portal/portal.css?v=20261203fuentes');
     if (window.MarleyPortal) { renderPortal(host); return; }
     if (!portalCarga) portalCarga = new Promise(function (resolve, reject) {
-      var sc = document.createElement('script'); sc.src = 'recursos/portal/portal.js?v=20261203recorrido';
+      var sc = document.createElement('script'); sc.src = 'recursos/portal/portal.js?v=20261203conversacion';
       sc.onload = resolve; sc.onerror = reject; document.body.appendChild(sc);
     }).catch(function () { portalCarga = null; });
     portalCarga.then(function () { renderPortal(host); });
@@ -361,7 +365,10 @@
     });
     function error(campo, texto) {
       var el = f.elements.namedItem(campo);
-      f.querySelector('.cmp-error').textContent = texto;
+      var aviso = f.querySelector('.cmp-error');
+      aviso.textContent = '';
+      el.closest('label').after(aviso);
+      aviso.textContent = texto;
       el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', 'cmp-contacto-error');
       el.focus();
     }
@@ -377,7 +384,7 @@
     var r = ruta();
     if (r !== 'C04') { ui.selector = false; }
     if (r === 'C05' || r === 'C06') { ui.editando = false; }
-    if (r !== 'C05') { ui.verProductos = false; ui.contacto = false; ui.borrador = null; }
+    if (r !== 'C05') { ui.verProductos = true; ui.contacto = false; ui.borrador = null; }
   });
 
   window.MarleyCompra = { version: '1.1', pack: function () { return pack(M.get()); }, total: function () { return totalDe(M.get()); }, cargar: cargar };

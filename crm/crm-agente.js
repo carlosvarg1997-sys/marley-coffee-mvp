@@ -1262,10 +1262,27 @@
     const c = (leerAgente().consentimientos || {})[info.key] || {};
     return c[canal] === true && c.baja !== true;
   }
+  function consultaDeChat(key) {
+    const l = est().lead;
+    return l && l.id === key ? l.consultaConversacional : null;
+  }
   function textoInicial(b) {
     const i = b.info, ex = i.ejecutiva || {};
     const saludo = i.saludo ? `Hola ${i.saludo}, ` : 'Hola, ';
     const firma = `— ${ex.name || 'Equipo de Marley'}, ${zonaDe(ex)}`;
+    if (b.consulta && b.tipo === 'traspaso') {
+      const c = b.consulta;
+      return `${c.folio} · Oficina Horizonte, Las Condes. Consulta iniciada por el cliente en el sitio. ${c.personas} personas, ${c.dias} días de servicio al mes y ${c.tazas.toLocaleString('es-CL')} tazas al día (aprox. ${c.kg.toLocaleString('es-CL')} kg al mes con dosis de 8 g). Quiere revisar equipo y condiciones. Validar capacidad, espacio y punto de agua antes de recomendar una solución. Autorizó respuesta por este mismo chat. Sin permiso de promociones.`;
+    }
+    if (b.consulta && b.tipo === 'contactar') {
+      const c = b.consulta;
+      if (c.aclaracion) return `Hola, equipo de Oficina Horizonte. Gracias por sumar esa información a ${c.folio}. Revisaré el espacio y la forma de servir que nos describieron para confirmar qué equipo y condiciones calzan con la oficina. Les responderemos por este mismo chat.\n${firma}`;
+      return `Hola, equipo de Oficina Horizonte. Revisamos tu consulta ${c.folio}. Para las ${c.tazas.toLocaleString('es-CL')} tazas al día que estimaron, nos ayudaría saber si quieren autoservicio y si tienen conexión de agua cerca del lugar donde iría la máquina. Con eso podemos revisar qué opción les calza y confirmar las condiciones por este chat.\n${firma}`;
+    }
+    if (b.caso) {
+      const { id, resumen, pedidoId } = b.caso;
+      return `${saludo}recibimos tu solicitud ${id}${pedidoId ? ' para el pedido ' + pedidoId : ''}. Voy a revisar este punto con el equipo: «${recorta(resumen, 140)}». Puedes agregar información en Ayuda. Te dejamos las novedades en este mismo caso.\n${firma}`;
+    }
     if (b.tipo === 'correo') return `${saludo}te escribo de Marley Coffee Empresas. Revisamos tu propuesta de ${b.maquina} para ${i.empresa}. ${primerNombreCRM(ex.name) || 'Una persona de tu zona'} puede resolver tus dudas y ajustar lo que necesites, sin compromiso. Si no quieres recibir más mensajes, responde BAJA.\n${firma}`;
     if (b.tipo === 'contactar') return `${saludo}soy ${primerNombreCRM(ex.name) || 'del equipo'} de Marley Coffee. ¿Te acomoda que revisemos tu propuesta de ${b.maquina} para ${i.empresa}? Respondo por este mismo chat.\n${firma}`;
     if (b.tipo === 'visita') return `Visita a ${i.empresa}${b.horario ? ' · ' + b.horario : ''}. A cargo de ${ex.name || 'la ejecutiva de la zona'}.`;
@@ -1398,7 +1415,7 @@
   function avisarCliente(cuentaId) { try { window.MarleyAgente?.eventos?.emitir?.('mensaje', { cuentaId: String(cuentaId) }); } catch (_) { /* opcional */ } }
 
   // Tarea desde un botón de E (data-crm-agente-tarea) o desde texto: arma el borrador con los datos de la cuenta.
-  function abrirTarea(tipo, cuentaId, texto) {
+  function abrirTarea(tipo, cuentaId, texto, casoId) {
     const rol = pnRolActual();
     if (!TAREAS_ROL[rol]?.includes(tipo)) {
       PN.hilo.push({ tipo:'agente', html:'<p>Elige una de las acciones disponibles para tu rol.</p>' });
@@ -1408,12 +1425,22 @@
     const info = tipo === 'plan-marketing' ? { key:'', empresa:'Marketing' } : infoDe(refDe(cuentaId));
     if (!info) { PN.hilo.push({ tipo: 'agente', html: tarjeta('Sin cuenta', '<p>No encuentro esa cuenta en el registro. Escribe su nombre o usa un botón de la lista.</p>', 'crm-agente-alerta') }); renderPanel(); return; }
     abrirPanel();
+    const consulta = ['traspaso', 'contactar'].includes(tipo) ? consultaDeChat(info.key) : null;
+    const st = est();
+    const caso = casoId && window.MarleyCasos?.porId(st, casoId);
+    const cuentasCaso = st.lead?.id === info.key ? [info.key, st.customerCycle?.accountId] : [info.key];
+    const faseValida = tipo === 'traspaso' ? 'marketing' : 'ventas';
+    if ((consulta && consulta.estado !== faseValida) || (casoId && (!caso || !cuentasCaso.includes(caso.cuentaId) || !['abierta', 'tomada'].includes(caso.estado)))) {
+      PN.hilo.push({ tipo: 'agente', html: tarjeta('La solicitud cambió', '<p>Vuelve a la bandeja para revisar su estado y las acciones disponibles.</p>', 'crm-agente-alerta') });
+      renderPanel();
+      return;
+    }
     if (tipo === 'resena' && !puedeInvitarResena(info.key)) {
       PN.hilo.push({ tipo:'agente', html:tarjeta('Invitación no disponible','<p>Revisa si hay una entrega, permiso vigente o una invitación anterior.</p>','crm-agente-alerta') });
       renderPanel();
       return;
     }
-    const b = { id: uid('BR'), tipo, info, estado: 'editando', maquina: info.maquina, horario: '', destino: 'ventas', destinoNombre: '', usuario: pnUsuario(rol), recado: '', rol };
+    const b = { id: uid('BR'), tipo, info, consulta, caso, revisionCaso: caso?.mensajes?.length, estado: 'editando', maquina: info.maquina, horario: '', destino: 'ventas', destinoNombre: '', usuario: pnUsuario(rol), recado: '', rol };
     if (tipo === 'visita') b.horarios = slotsVisita();
     if (tipo === 'avisar') {
       // Avisar a un compañero no se manda al mismo rol: Ventas avisa a Marketing y viceversa.
@@ -1424,7 +1451,8 @@
     }
     b.texto = textoInicial(b);
     PN.borradores[b.id] = b;
-    PN.hilo.push({ tipo: 'agente', html: `<p>Revisa el borrador para <b>${esc(info.empresa)}</b>. Puedes editarlo o pedirme un ajuste antes de confirmar.</p>` });
+    const aclaracion = consulta?.aclaracion && tipo === 'contactar' ? `<p><b>Mensaje de la oficina</b> ${esc(consulta.aclaracion)}</p>` : '';
+    PN.hilo.push({ tipo: 'agente', html: `<p>Revisa el borrador para <b>${esc(info.empresa)}</b>. Puedes editarlo o pedirme un ajuste antes de confirmar.</p>${aclaracion}` });
     PN.hilo.push({ tipo: 'agente', borradorId: b.id });
     mutarAgente(st => anotar(st, rol, 'tarea:' + tipo, `cuenta ${info.empresa}`, 'Borrador armado con los datos de la cuenta', 'ia', 'Agente'));
     renderPanel(); renderLanzador();
@@ -1470,7 +1498,9 @@
       renderPanel(); renderAviso();
       return;
     }
-    if (b.tipo === 'correo' || b.tipo === 'contactar') {
+    if (b.tipo === 'contactar' && b.consulta) {
+      b.canalRespaldo = 'web';
+    } else if (b.tipo === 'correo' || b.tipo === 'contactar') {
       const canal = b.tipo === 'correo' ? 'correo' : 'whatsapp';
       if (!permisoPara(b.info, canal)) {
         // Contactar tiene respaldo en el chat del portal, que es donde el cliente ya está hablando.
@@ -1513,23 +1543,34 @@
     const rol = b.rol || 'ventas';
     const quien = pnUsuario(rol);
     const info = b.info;
+    const consultaReciente = b.consulta && consultaDeChat(info.key);
+    const casoReciente = b.caso && window.MarleyCasos?.porId(est(), b.caso.id);
+    const faseValida = b.tipo === 'traspaso' ? 'marketing' : 'ventas';
+    if ((b.consulta && (pnRolActual() !== rol || consultaReciente?.folio !== b.consulta.folio || consultaReciente?.estado !== faseValida || consultaReciente?.permiteRespuestaWeb !== true)) ||
+        (b.caso && (pnRolActual() !== rol || !casoReciente || !['abierta', 'tomada'].includes(casoReciente.estado) || casoReciente.mensajes?.length !== b.revisionCaso))) {
+      b.estado = 'bloqueado';
+      avisoPanel('La solicitud o su permiso cambió. Vuelve a la bandeja antes de continuar.');
+      renderPanel(); renderAviso();
+      return;
+    }
     let aviso = '';
     if (b.tipo === 'correo' || b.tipo === 'contactar') {
       const canal = b.tipo === 'correo' ? 'correo' : (b.canalRespaldo === 'web' ? 'web' : 'whatsapp');
-      const para = canal === 'correo' ? (info.email || info.contacto) : canal === 'web' ? 'Chat del portal' : (info.telefono || info.contacto);
+      const para = canal === 'correo' ? (info.email || info.contacto) : canal === 'web' ? (b.consulta ? 'Chat del sitio' : 'Chat del portal') : (info.telefono || info.contacto);
       const r = enviarSimulado({ canal, cuentaId: info.key, para, texto: b.texto, aprobadoPor: quien });
       if (!r || r.ok === false) { b.estado = 'editando'; avisoPanel(`No se envió: ${r && r.motivo ? r.motivo : 'falta el permiso del contacto'}.`); renderPanel(); renderAviso(); return; }
       b.estado = 'enviado';
-      aviso = canal === 'web' ? `Contacto enviado por el chat del portal a ${info.empresa} (sin permiso de WhatsApp).` : `${canal === 'correo' ? 'Correo' : 'WhatsApp'} enviado a ${info.contacto} (${info.empresa}).`;
+      aviso = b.consulta ? 'Respuesta disponible en la conversación de Oficina Horizonte.' : canal === 'web' ? `Contacto enviado por el chat del portal a ${info.empresa} (sin permiso de WhatsApp).` : `${canal === 'correo' ? 'Correo' : 'WhatsApp'} enviado a ${info.contacto} (${info.empresa}).`;
       const otro = rol === 'ventas' ? 'marketing' : 'ventas';
       mutarAgente(st => {
         anotar(st, rol, 'borrador:' + b.tipo, `datos de la cuenta y permiso de ${canal}`, 'Borrador armado por el agente', 'ia', 'Agente');
         anotar(st, rol, 'regla:permiso-' + canal, canal === 'web' ? 'Chat del portal iniciado por el cliente' : 'Consentimiento del contacto registrado', 'Con clientes, solo por canales con permiso', 'regla', 'Regla del CRM');
         anotar(st, rol, 'envio:' + canal, recorta(b.texto, 90), 'Texto aprobado y enviado por la persona', 'persona', quien);
-        avisar(st, otro, `${quien} envió un ${canal === 'correo' ? 'correo' : 'WhatsApp'} a ${info.contacto} (${info.empresa}).`, { leadId: info.key, tipo: 'envio' });
+        avisar(st, otro, `${quien} respondió a ${info.empresa} por ${canal === 'web' ? 'el chat' : canal === 'correo' ? 'correo' : 'WhatsApp'}.`, { leadId: info.key, tipo: 'envio' });
       });
       marcarEstadoFila(info.key, b.tipo, `${b.tipo === 'correo' ? 'Correo enviado' : 'Contactado'} hoy ${horaTexto(ahora())}`, (crm, s) => {
         if (b.tipo !== 'contactar') return;
+        if (b.consulta && s.lead?.consultaConversacional?.folio === b.consulta.folio) Object.assign(s.lead.consultaConversacional, { estado: 'respondida', respondidaAt: ahora(), respondio: quien });
         const paso = (s.marketingPasos ||= {})[info.key] || {};
         s.marketingPasos[info.key] = { ...paso, estado:'aceptado', motivo:'En seguimiento', at:ahora() };
         (crm.handoffs ||= {})[info.key] = { status:'aceptado', reason:'En seguimiento', at:ahora() };
@@ -1575,12 +1616,22 @@
         anotar(st, rol, 'traspaso:enviar', recorta(b.texto, 90), 'Resumen revisado por Marketing', 'persona', quien);
       });
       marcarEstadoFila(info.key, 'traspaso', `Pasado a Ventas hoy ${horaTexto(ahora())}`, (crm, st) => {
+        const motivo = b.consulta ? 'Consulta solicitada en el chat' : 'MQL calificado';
+        if (b.consulta && st.lead?.consultaConversacional?.folio === b.consulta.folio) Object.assign(st.lead.consultaConversacional, { estado: 'ventas', traspasadaAt: ahora(), traspasoPor: quien, resumenTraspaso: b.texto });
         st.marketingPasos = st.marketingPasos || {};
         const previo = st.marketingPasos[info.key] || {};
-        st.marketingPasos[info.key] = Object.assign({}, previo, { estado: 'esperando', motivo: 'MQL calificado', por: quien, at: ahora() });
+        st.marketingPasos[info.key] = Object.assign({}, previo, { estado: 'esperando', motivo, por: quien, at: ahora() });
         crm.handoffs = crm.handoffs || {};
-        crm.handoffs[info.key] = { status: 'esperando', reason: 'MQL calificado', at: ahora() };
+        crm.handoffs[info.key] = { status: 'esperando', reason: motivo, at: ahora() };
       });
+    } else if (b.caso) {
+      let registrado = false;
+      m4().update(st => { registrado = window.MarleyCasos.responder(st, b.caso.id, b.texto, quien, ahora()); });
+      if (!registrado) { b.estado = 'bloqueado'; avisoPanel('Revisa en Postventa el estado actual del caso.'); renderPanel(); renderAviso(); return; }
+      b.estado = 'enviado';
+      aviso = `Respuesta disponible en Ayuda · ${b.caso.id}.`;
+      mutarAgente(st => anotar(st, rol, 'postventa:respuesta', b.caso.id, 'Respuesta al caso revisada y aprobada', 'persona', quien));
+      marcarEstadoFila(info.key, b.tipo, 'Respuesta en el portal');
     } else if (b.tipo === 'resena' || b.tipo === 'referido' || b.tipo === 'detractor') {
       b.estado = 'enviado';
       const etiqueta = { resena: 'Reseña pedida', referido: 'Referido pedido', detractor: 'Respondido' }[b.tipo];
@@ -1611,7 +1662,9 @@
     avisoPanel(aviso);
     // El envío queda a la vista en la línea de tiempo del lead o de la cuenta, sin abrir la ficha.
     const leadEnvio = leadPorId(info.key) || refDe(info.key)?.cuenta || null;
-    PN.hilo.push({ tipo: 'agente', html: `<p>${esc(aviso)}</p>${leadEnvio ? timelineHtml(leadEnvio, true) : ''}` });
+    const volver = b.consulta && b.tipo === 'contactar' ? '<p><a href="index.html?conversacion=retomar#C02">Ver la respuesta como cliente</a></p>'
+      : b.caso ? `<p><a href="index.html?panel=ayuda&amp;caso=${encodeURIComponent(b.caso.id)}#C09">Ver el caso en el portal</a></p>` : '';
+    PN.hilo.push({ tipo: 'agente', html: `<p>${esc(aviso)}</p>${volver}${leadEnvio ? timelineHtml(leadEnvio, true) : ''}` });
     avisarCliente(info.key);
     renderPanel(); renderAviso(); renderEspera(); renderLanzador(); renderRegistroPanel(); refrescarHilo();
     sincronizar();
@@ -1714,7 +1767,7 @@
     const info = b.info;
     const editable = b.estado === 'editando';
     const canal = b.tipo === 'correo' ? 'correo' : (b.tipo === 'contactar' ? 'whatsapp' : null);
-    const permiso = canal
+    const permiso = b.caso ? `Respuesta en el portal · ${b.caso.id}` : b.consulta ? 'Solo respuesta a esta consulta por el chat del sitio' : canal
       ? (permisoPara(info, canal) ? 'Permiso de ' + (canal === 'correo' ? 'correo' : 'WhatsApp') + ' registrado' :
         (b.tipo === 'contactar' ? 'Sin permiso de WhatsApp: el contacto se simula en el chat del portal' : 'El correo requiere permiso'))
       : (esEnvioCliente(b.tipo) ? 'Registro de prueba en el portal de la cuenta' : 'Nota interna del equipo');
@@ -1723,12 +1776,13 @@
       resena: 'Simular invitación a reseña', referido: 'Simular invitación a recomendar', detractor: 'Simular respuesta',
       visita: 'Agendar visita', traspaso: 'Pasar a Ventas', avisar: 'Enviar aviso interno', 'plan-marketing': 'Pedir plan a Marketing'
     }[b.tipo] || 'Registrar acción';
+    const etiquetaAccion = b.consulta && b.tipo === 'contactar' ? 'Aprobar respuesta en el chat' : b.caso ? 'Aprobar respuesta en el portal' : accion;
     const estadoTxt = { enviando: 'Registrando…', enviado: esEnvioCliente(b.tipo) ? 'Envío simulado registrado' : 'Registrado', bloqueado: 'Bloqueado', descartado: 'Descartado' }[b.estado] || '';
     const cierre = CIERRES[b.tipo] ? ` data-cierra-tarea="${CIERRES[b.tipo]}"` : '';
     const opciones = b.tipo === 'visita' && editable ? `<fieldset class="crm-agente-horarios"><legend>Elige un horario</legend>${b.horarios.map(slot => `<label><input type="radio" name="visita-${esc(b.id)}" data-crm-agente-horario="${esc(b.id)}" value="${esc(slot.iso)}"${b.fecha === slot.iso ? ' checked' : ''}> ${esc(slot.etiqueta)}</label>`).join('')}</fieldset>` : '';
     const para = b.tipo === 'avisar' ? `para ${b.destinoNombre}` : b.tipo === 'traspaso' ? 'para Ventas (resumen editable)' : b.tipo === 'visita' ? `nota interna para ${info.empresa}` : `para ${info.contacto} (${info.empresa})`;
     return `<div class="crm-agente-burbuja crm-agente-burbuja--agente crm-agente-burbuja--borrador" data-crm-agente-burbuja="agente" data-crm-agente-borrador="${esc(b.id)}" data-tipo="${esc(b.tipo)}" data-estado="${esc(b.estado)}">
-      <p class="crm-agente-canal"><b>Borrador · ${esc(ETIQ_TAREA[b.tipo])}</b> · ${esc(para)}</p>
+      <p class="crm-agente-canal"><b>Borrador · ${esc(ETIQ_TAREA[b.tipo])}</b> · ${esc(para)}${b.consulta ? ` · ${esc(b.consulta.folio)}` : b.caso ? ` · ${esc(b.caso.id)}` : ''}</p>
       <label class="crm-agente-sr" for="crm-agente-txt-${esc(b.id)}">Texto del borrador</label>
       <textarea id="crm-agente-txt-${esc(b.id)}" class="crm-agente-texto-borrador" data-crm-agente-texto="${esc(b.id)}" rows="5"${editable ? '' : ' disabled'}>${esc(b.texto)}</textarea>
       <div class="crm-agente-ajustes" role="group" aria-label="Ajustes del borrador">
@@ -1738,7 +1792,7 @@
       </div>
       ${opciones}
       <div class="crm-agente-decision">
-        <button type="button" class="crm-agente-btn crm-agente-btn--ok" data-crm-agente-accion="enviar" data-id="${esc(b.id)}"${cierre}${editable && (b.tipo !== 'visita' || b.horario) ? '' : ' disabled'}>${esc(accion)}</button>
+        <button type="button" class="crm-agente-btn crm-agente-btn--ok" data-crm-agente-accion="enviar" data-id="${esc(b.id)}"${cierre}${editable && (b.tipo !== 'visita' || b.horario) ? '' : ' disabled'}>${esc(etiquetaAccion)}</button>
         <button type="button" class="crm-agente-btn" data-crm-agente-accion="descartar" data-id="${esc(b.id)}"${editable ? '' : ' disabled'}>Descartar</button>
         ${estadoTxt ? `<span class="crm-agente-estado-b" data-crm-agente-estado-b>${esc(estadoTxt)}</span>` : ''}
       </div>
@@ -1945,11 +1999,12 @@
     ev.preventDefault();
     if (!panelEl || !panelEl.isConnected) sincronizarPanel();
     const cuenta = b.dataset.cuentaId || '';
+    const casoId = b.dataset.casoId || '';
     // 26-nov (Claude): si la persona ya cambió de pantalla o de rol mientras el motor cargaba,
     // no se abre el panel con un borrador viejo encima de otra pantalla.
     const rutaClic = location.hash;
     const rolClic = pnRolActual();
-    conEspera(() => { if (location.hash !== rutaClic || pnRolActual() !== rolClic) return; abrirTarea(tipo, cuenta); });
+    conEspera(() => { if (location.hash !== rutaClic || pnRolActual() !== rolClic) return; abrirTarea(tipo, cuenta, '', casoId); });
   });
   // Escape cierra la conversación y devuelve el foco al control que la abrió (contrato 26-nov, punto 3).
   document.addEventListener('keydown', ev => {

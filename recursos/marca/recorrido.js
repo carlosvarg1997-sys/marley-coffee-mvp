@@ -2,12 +2,13 @@
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const mobile = matchMedia('(max-width: 1100px)');
   const initialized = new WeakSet();
-  const sections = new Set(['condiciones', 'negocios', 'servicios']);
+  const sections = new Set(['condiciones', 'negocios', 'insumos', 'servicios']);
   let activeSection = '';
   let sectionFromURL = new URLSearchParams(location.search).get('seccion');
   let processStep = 0;
   let introPlayed = false;
   let endIntro;
+  try { if (sessionStorage.getItem('marley.movimiento') === 'off') document.documentElement.dataset.motion = 'off'; } catch (_) { /* preferencia del sistema disponible */ }
 
   const canAnimate = () => !motion.matches && document.documentElement.dataset.motion !== 'off';
   const replay = (node, name, frames, duration) => {
@@ -24,7 +25,7 @@
   ], 420);
 
   function writeIntro(root) {
-    const plot = root.querySelector('.ux-hero-copy > p');
+    const plot = root.querySelector('#ux-hero-title');
     if (introPlayed || !canAnimate() || !plot || plot.children.length) return;
     const full = plot.textContent.trim();
     if (!full) return;
@@ -77,28 +78,33 @@
     const status = controls.querySelector('[data-mc-estado]');
     const last = buttons.length - 1;
 
-    function select(index, animate) {
+    function select(index) {
+      if (index === processStep && process.dataset.mcListo) return;
       processStep = index;
-      cards.forEach((card, i) => { card.hidden = i !== index; });
+      cards.forEach((card, i) => { card.classList.toggle('is-current', i === index); });
       buttons.forEach((button, i) => button.setAttribute('aria-pressed', i === index ? 'true' : 'false'));
-      const moveFocus = (index === 0 && document.activeElement === previous) || (index === last && document.activeElement === next);
-      previous.disabled = index === 0;
-      next.disabled = index === last;
+      previous.setAttribute('aria-disabled', String(index === 0));
+      next.setAttribute('aria-disabled', String(index === last));
       status.textContent = 'Paso ' + (index + 1) + ' de ' + cards.length;
-      if (moveFocus) buttons[index].focus({ preventScroll: true });
-      if (animate) reveal(cards[index]);
     }
+
+    const jump = index => {
+      const target = cards[index];
+      if (!target) return;
+      select(index);
+      target.scrollIntoView({ block: 'start', behavior: canAnimate() ? 'smooth' : 'instant' });
+    };
 
     group.hidden = false;
     controls.hidden = false;
+    select(processStep);
     process.dataset.mcListo = 'true';
-    select(processStep, false);
     process.addEventListener('click', event => {
       const control = event.target.closest('button');
       if (!control || !process.contains(control)) return;
-      if (control === previous) select(Math.max(0, processStep - 1), true);
-      if (control === next) select(Math.min(last, processStep + 1), true);
-      if (control.hasAttribute('data-mc-paso') && Number(control.dataset.mcPaso) !== processStep) select(Number(control.dataset.mcPaso), true);
+      if (control === previous && processStep > 0) jump(processStep - 1);
+      if (control === next && processStep < last) jump(processStep + 1);
+      if (control.hasAttribute('data-mc-paso')) jump(Number(control.dataset.mcPaso));
     });
     group.addEventListener('keydown', event => {
       const current = buttons.indexOf(event.target);
@@ -107,15 +113,15 @@
       if (index == null) return;
       event.preventDefault();
       buttons[index].focus({ preventScroll: true });
-      select(index, true);
+      jump(index);
     });
-    if ('IntersectionObserver' in window && canAnimate()) {
+    if ('IntersectionObserver' in window) {
       const observer = new IntersectionObserver(entries => {
-        if (!entries.some(entry => entry.isIntersecting)) return;
-        observer.disconnect();
-        reveal(cards[processStep]);
-      }, { threshold: .18 });
-      observer.observe(process.querySelector('.mc-proceso-escenario'));
+        if (!process.isConnected) { observer.disconnect(); return; }
+        const current = entries.find(entry => entry.isIntersecting);
+        if (current) select(cards.indexOf(current.target));
+      }, { rootMargin: '-38% 0px -61% 0px' });
+      cards.forEach(card => observer.observe(card));
     }
   }
 
@@ -127,11 +133,9 @@
     });
   }
 
-  function mountMachines(root) {
-    const track = root.querySelector('#mc-compara-lista');
+  function mountRail(track, controls, itemName) {
     if (!track || initialized.has(track)) return;
-    const cards = [...track.querySelectorAll('.cmp-home-maquina')];
-    const controls = root.querySelector('.mc-compara-controles');
+    const cards = [...track.children];
     if (!cards.length || !controls) return;
     initialized.add(track);
     const previous = controls.querySelector('[data-mc-maquina-anterior]');
@@ -141,14 +145,15 @@
     let pending = 0;
     const offset = card => Math.min(track.scrollWidth - track.clientWidth, card.offsetLeft - cards[0].offsetLeft);
     function sync() {
-      controls.hidden = track.scrollWidth - track.clientWidth <= 2;
+      const max = track.scrollWidth - track.clientWidth;
+      controls.hidden = max <= 2;
       if (controls.hidden) return;
       const left = track.scrollLeft;
       active = cards.reduce((best, card, index) =>
         Math.abs(offset(card) - left) < Math.abs(offset(cards[best]) - left) ? index : best, 0);
       previous.disabled = active === 0;
-      next.disabled = active === cards.length - 1;
-      const message = 'Máquina ' + (active + 1) + ' de ' + cards.length;
+      next.disabled = left >= max - 2;
+      const message = (itemName === 'Producto' && next.disabled ? 'Fin de los productos' : itemName + ' ' + (active + 1) + ' de ' + cards.length);
       if (status.textContent !== message) status.textContent = message;
     }
     const move = direction => {
@@ -172,15 +177,148 @@
     sync();
   }
 
+  function mountEntries(root) {
+    if (!('IntersectionObserver' in window)) return;
+    const entries = [...root.querySelectorAll('[data-mc-entrada]')].filter(node => !initialized.has(node));
+    if (!entries.length) return;
+    const observer = new IntersectionObserver(items => {
+      items.forEach(({target, isIntersecting}) => {
+        if (!target.isConnected || isIntersecting) observer.unobserve(target);
+        if (!isIntersecting) return;
+        replay(target, 'marley-entrada', [
+          { opacity: .55, transform: `translateX(${target.closest('#mc-paso-carga') ? '15px' : '-15px'})` },
+          { opacity: 1, transform: 'translateX(0)' }
+        ], 420);
+      });
+    }, { threshold: .23 });
+    entries.forEach(node => { initialized.add(node); observer.observe(node); });
+  }
+
+  function mountMachineDetails(root) {
+    const region = root.querySelector('#mc-compara-lista');
+    if (!region || region.dataset.mcDetalle) return;
+    region.dataset.mcDetalle = 'true';
+    const D = window.M4D;
+    const esc = window.M4UI.esc;
+    const dialog = document.createElement('dialog');
+    const motionControl = '<button type="button" class="mc-motion-choice" data-mc-motion>Reducir movimiento</button>';
+    dialog.className = 'mc-maquina-detalle';
+    dialog.setAttribute('aria-labelledby', 'mc-maquina-titulo');
+    region.closest('.mc-compare-media').after(dialog);
+    let opener;
+    let machine;
+    let business;
+
+    function showScene() {
+      const offer = D.BUSINESS[business];
+      const label = business === 'OCS' ? 'tu oficina' : business === 'Conveniencia' ? 'tu tienda' : business === 'Eventos o catering' ? 'tu evento' : 'tu ' + business.toLowerCase();
+      const shot = D.SCENES[offer.scene];
+      const featuredHotel = business === 'Hotel' && machine === 'pods';
+      const title = dialog.querySelector('#mc-maquina-escena');
+      title.textContent = 'Así se vería en ' + label;
+      const zone = dialog.querySelector('.mc-maquina-pantalla');
+      zone.querySelector('video')?.pause();
+      const still = shot.stillOnly || !canAnimate();
+      const scene = featuredHotel
+        ? '<img src="recursos/fondos/hotel_pods_960.webp" alt="Máquina Pods en una habitación de hotel" loading="lazy">'
+        : '';
+      zone.innerHTML = scene + window.M5UI.film(offer.scene, {mode: 'loop', eager: true, widePoster: true, label: 'Escena referencial para ' + label});
+      dialog.querySelector('.mc-maquina-contexto').textContent = shot.stillOnly ? 'Imagen referencial del rubro' : still ? 'Vista estática de la escena referencial' : 'Escena referencial del rubro';
+      dialog.querySelectorAll('[data-mc-business]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mcBusiness === business)));
+      window.M5UI.mount(zone);
+    }
+
+    region.addEventListener('click', event => {
+      const control = event.target.closest('[data-mc-machine-open]');
+      if (!control) return;
+      machine = control.dataset.mcMachineOpen;
+      const model = D.MACHINES[machine];
+      if (!model) return;
+      opener = control;
+      const options = D.BUSINESS_ORDER.filter(key => {
+        const offer = D.BUSINESS[key];
+        return offer.machine === machine || offer.alt.includes(machine) || model.fit.includes(key);
+      });
+      business = options[0];
+      const cotizar = window.M4.get().proposal?.status === 'aceptada' ? '' : `<button type="button" class="m5-btn" data-mc-machine-select>Cotizar con ${esc(model.name)}</button>`;
+      dialog.innerHTML = `<div class="mc-maquina-marco"><header><div><h2 id="mc-maquina-titulo" tabindex="-1">${esc(model.name)}</h2><p>${esc(model.kind)}</p></div><button type="button" data-mc-machine-close>Cerrar</button></header>
+        <div class="mc-maquina-columnas"><div class="mc-maquina-resumen"><figure><img src="${esc(model.photo)}" alt="Máquina ${esc(model.name)}" width="640" height="480" decoding="async"></figure><div class="mc-maquina-descripcion"><p>${esc(model.line)}</p><dl><div><dt>Capacidad referencial</dt><dd>${esc(model.cupsTxt)}</dd></div><div><dt>Formato</dt><dd>${esc(model.format)}</dd></div><div><dt>Atención</dt><dd>${esc(model.staff)}</dd></div></dl></div></div>
+        <section class="mc-maquina-ambiente" aria-labelledby="mc-maquina-escena"><h3 id="mc-maquina-escena"></h3><div class="mc-maquina-negocios" role="group" aria-label="Tipo de negocio">${options.map(key => `<button type="button" data-mc-business="${esc(key)}">${esc(key === 'OCS' ? 'Oficinas' : key)}</button>`).join('')}</div><div class="mc-maquina-pantalla"></div><p class="mc-maquina-contexto"></p></section></div>
+        <footer>${cotizar}<button type="button" class="mc-btn mc-btn--sec" data-mc-machine-products>Ver el café y los insumos</button>${motionControl}</footer></div>`;
+      syncMotionButtons(dialog);
+      dialog.showModal();
+      showScene();
+      dialog.querySelector('#mc-maquina-titulo').focus({ preventScroll: true });
+    });
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog || event.target.closest('[data-mc-machine-close]')) dialog.close();
+      const button = event.target.closest('[data-mc-business]');
+      if (button && button.dataset.mcBusiness !== business) {
+        business = button.dataset.mcBusiness;
+        showScene();
+        reveal(dialog.querySelector('.mc-maquina-pantalla'));
+      }
+      if (event.target.closest('[data-mc-machine-select]')) {
+        const M = window.M4;
+        if (M.get().proposal?.status === 'aceptada') return;
+        opener = null;
+        dialog.close();
+        M.prepareMachineQuote(machine, business);
+        window.M9Catalog.finishExploration({ skipProducts: true, target: 'C05' });
+        return;
+      }
+      if (event.target.closest('[data-mc-machine-products]')) {
+        opener = null;
+        dialog.close();
+        root.querySelector('#mc-pack-heading')?.setAttribute('tabindex', '-1');
+        root.querySelector('#mc-pack-heading')?.focus({ preventScroll: true });
+        root.querySelector('#insumos')?.scrollIntoView({ block: 'start', behavior: canAnimate() ? 'smooth' : 'instant' });
+        selectSection('insumos');
+      }
+    });
+    dialog.addEventListener('close', () => {
+      dialog.querySelector('video')?.pause();
+      dialog.querySelector('.mc-maquina-pantalla')?.replaceChildren();
+      window.M5UI.mount(root);
+      opener?.focus({ preventScroll: true });
+    });
+    dialog.addEventListener('marley:motion', () => { if (dialog.open) showScene(); });
+    if (!root.querySelector('.mc-home-recursos [data-mc-motion]')) root.querySelector('.mc-home-recursos')?.insertAdjacentHTML('beforeend', motionControl);
+    syncMotionButtons(root);
+  }
+
+  function syncMotionButtons(root = document) {
+    root.querySelectorAll('[data-mc-motion]').forEach(button => {
+      button.setAttribute('aria-pressed', String(!canAnimate()));
+      button.hidden = motion.matches;
+    });
+  }
+
   function mount(root) {
+    if (root && window.MarleyCalculadoraContexto) {
+      const office = window.M4?.get()?.answers?.negocio === 'OCS';
+      root.querySelectorAll('a[href*="calculadora.html"]').forEach(anchor => {
+        const href = anchor.getAttribute('href');
+        const next = window.MarleyCalculadoraContexto.link(href, { office });
+        if (next !== href) anchor.setAttribute('href', next);
+      });
+    }
+    if (root && document.body.dataset.current === 'C05' && !window.M4?.STATIC) {
+      mountRail(root.querySelector('#cmp-deck'), root.querySelector('.cmp-deck-controls'), 'Producto');
+      syncMotionButtons(root);
+    }
     if (!root || document.body.dataset.current !== 'C02' || window.M4?.STATIC) {
       activeSection = '';
       return;
     }
     const process = root.querySelector('[data-mc-proceso]');
     if (process) mountProcess(process);
-    mountMachines(root);
+    mountRail(root.querySelector('#mc-compara-lista'), root.querySelector('.mc-compara-controles'), 'Máquina');
+    mountRail(root.querySelector('#mc-pack-lista'), root.querySelector('.mc-pack-controles'), 'Producto');
+    mountMachineDetails(root);
+    mountEntries(root);
     selectSection(activeSection);
+    if (!root.querySelector('.mc-pack-showcase')) return;
     const id = sectionFromURL;
     sectionFromURL = null;
     if (sections.has(id)) {
@@ -198,11 +336,22 @@
     } else if (!id) writeIntro(root);
   }
 
-  motion.addEventListener('change', () => { if (motion.matches) endIntro?.(); });
+  function refreshMotion() {
+    if (!canAnimate()) endIntro?.();
+    syncMotionButtons();
+    document.querySelector('.mc-maquina-detalle[open]')?.dispatchEvent(new Event('marley:motion'));
+    window.M5UI?.mount(document.getElementById('app'));
+  }
+  motion.addEventListener('change', refreshMotion);
   mobile.addEventListener('change', () => {
     if (!mobile.matches) document.querySelectorAll('.ux-mobile-nav[open]').forEach(menu => { menu.open = false; });
   });
   document.addEventListener('click', event => {
+    if (event.target.closest('[data-mc-motion]') && !motion.matches) {
+      document.documentElement.dataset.motion = canAnimate() ? 'off' : 'on';
+      try { sessionStorage.setItem('marley.movimiento', document.documentElement.dataset.motion); } catch (_) { /* solo aplica a esta página */ }
+      refreshMotion();
+    }
     const menu = document.querySelector('.r7-aire-secondary[open]');
     if (menu && (!menu.contains(event.target) || event.target.closest('a'))) menu.open = false;
     if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey &&

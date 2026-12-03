@@ -209,7 +209,7 @@
 
   // ---------- Estado (localStorage['marley.agente.v1']) ----------
   let copiaMemoria = null;
-  const vacio = () => ({ conversaciones: {}, traspasos: [], notificaciones: { ventas: [], marketing: [], jefatura: [] }, registro: [], consentimientos: {}, capturas: {} });
+  const vacio = () => ({ conversaciones: {}, traspasos: [], notificaciones: { ventas: [], marketing: [], jefatura: [] }, registro: [], consentimientos: {}, capturas: {}, ejemploOficina: null });
   function leerEstado() {
     try {
       const raw = localStorage.getItem(CLAVE);
@@ -744,12 +744,108 @@
     return res([msg(`Te llevo a «${PESTANAS[p]}».`, [chip('ayuda', 'Hacer otra consulta')])], acciones, reg0('Pestaña del portal'));
   }
 
+  const EJ_OFICINA = 'ej-oficina:';
+  const chipOficina = (opcion, texto) => chip(EJ_OFICINA + opcion, texto);
+  const oficinaKg = valor => valor.toLocaleString('es-CL', { maximumFractionDigits: 2 });
+
+  function flujoOficina(c, s, texto, opcion, acciones) {
+    const e = leerEstado();
+    const comando = opcion.startsWith(EJ_OFICINA) ? opcion.slice(EJ_OFICINA.length) : '';
+    let ejemplo = e.ejemploOficina?.cuentaId === c.cuentaId ? e.ejemploOficina : null;
+    const actual = s.lead?.consultaConversacional;
+    const baja = !opcion && detectar(texto, INTENCIONES_CLIENTE) === 'baja';
+    if (c.ruta !== 'C02' || (!comando && !(ejemplo && texto) && !(actual && baja))) return null;
+    const registro = (dato, siguiente, decide = 'regla') => reg(dato, siguiente, decide);
+    const r = (texto, chips, dato, siguiente, tarjetas = [], decide) => res([msg(texto, chips, tarjetas)], acciones, registro(dato, siguiente, decide));
+    const salir = chipOficina('salir', 'Salir del ejemplo');
+    const guardar = fase => { e.ejemploOficina = fase ? { ...ejemplo, fase } : null; guardarEstado(e); };
+
+    if (comando === 'salir' || ['persona', 'ayuda'].includes(opcion) || baja) {
+      guardar(null);
+      if (baja) {
+        if (actual) M4()?.update(st => {
+          const consulta = st.lead?.consultaConversacional;
+          if (consulta?.folio === actual.folio) Object.assign(consulta, { estado: 'retirada', permiteRespuestaWeb: false });
+        });
+        return bajaCliente(c, s, acciones);
+      }
+      if (opcion === 'persona') return null;
+      return r('Cerramos el ejemplo. ¿Qué otra consulta tienes?', [chip('maquina', 'Elegir una máquina'), chip('ayuda', 'Ver opciones del asistente')], 'Decisión del comprador', 'Volver al asistente');
+    }
+    if (actual) {
+      if (comando === 'aclarar' && actual.estado === 'respondida' && actual.permiteRespuestaWeb) {
+        ejemplo = { cuentaId: c.cuentaId, folio: actual.folio };
+        guardar('aclaracion');
+        return r('Escribe los datos que te pidió el equipo. Al enviar, Ventas los verá en la misma consulta.', [salir], 'Respuesta previa de Ventas', 'Enviar un dato adicional');
+      }
+      if (ejemplo?.fase === 'aclaracion' && ejemplo.folio === actual.folio && actual.estado === 'respondida' && actual.permiteRespuestaWeb && texto) {
+        if (texto.length < 5) return r('Cuéntale un poco más al equipo para que pueda revisar tu caso.', [salir], 'Mensaje incompleto', 'Completar información');
+        M4().update(st => { Object.assign(st.lead.consultaConversacional, { estado: 'ventas', aclaracion: texto, aclaracionAt: ahora() }); });
+        guardar(null);
+        avisar('ventas', { tipo: 'respuesta-conversacional', texto: `Oficina Horizonte agregó información · ${actual.folio}`, leadId: s.lead.id });
+        return r(`Agregué tu mensaje a ${actual.folio}. Ventas lo verá junto con lo que ya conversamos.`, [chipOficina('crm', 'Ver la consulta en el CRM')], 'Dato autorizado por el comprador', 'Revisión de Ventas', [], 'persona');
+      }
+      const estados = { marketing: ['Recibida por Marketing', 'El equipo revisa el resumen.'], ventas: ['En revisión de Ventas', 'La respuesta aparecerá en este chat.'], respondida: ['Respondida', 'Puedes leer la respuesta del equipo en esta conversación.'], retirada: ['Permiso retirado', 'El equipo conserva el registro de tu solicitud.'] };
+      const [estado, siguiente] = estados[actual.estado] || estados.marketing;
+      return r('Encontré el registro de tu consulta de prueba.', [chipOficina('crm', 'Ver cómo llegó al CRM')], 'Consulta guardada', 'Ver estado', [{ tipo: 'folio', folio: actual.folio, estado, siguiente }]);
+    }
+    if (comando === 'iniciar' || comando === 'cambiar') {
+      if (s.customerCycle || s.proposal || s.lead?.email || s.lead?.phone || s.lead?.name || (s.answers?.negocio && s.answers.negocio !== 'OCS')) {
+        guardar(null);
+        return r('Ya tienes otro recorrido en este navegador. Puedes probar Oficina Horizonte desde una sesión nueva para mantener tus datos actuales.', [chip('ayuda', 'Seguir con mi recorrido')], 'Recorrido activo', 'Conservar el avance');
+      }
+      ejemplo = { cuentaId: c.cuentaId };
+      guardar('personas');
+      return r('Ensayemos una consulta para Oficina Horizonte, una empresa ficticia. ¿Cuántas personas tomarían café en un día normal?', [chipOficina('50', 'Unas 50 personas'), salir], 'Caso de demostración', 'Estimar consumo');
+    }
+    if (!ejemplo) return r('Puedes comenzar una consulta de demostración aquí.', [chipOficina('iniciar', 'Probar una consulta de oficina')], 'Ejemplo sin iniciar', 'Iniciar consulta');
+
+    const numeroEscrito = texto.match(/\d+/g) || [];
+    const numero = numeroEscrito.length === 1 && !/[.,-]\s*\d/.test(texto) ? Number(numeroEscrito[0]) : Number(comando);
+    if (ejemplo.fase === 'personas') {
+      const opciones = [chipOficina('50', 'Unas 50 personas'), salir];
+      if (!Number.isInteger(numero) || numero < 1 || numero > 10000) return r('Indica cuántas personas toman café en un día normal. Para este cálculo, usa un número entero entre 1 y 10.000.', opciones, 'Número de personas', 'Corregir cantidad');
+      ejemplo.personas = numero;
+      guardar('dias');
+      return r(`Perfecto, ${numero} personas. ¿Cuántos días al mes sirven café en esa oficina?`, [chipOficina('22', '22 días al mes'), salir], 'Personas confirmadas', 'Completar días de operación');
+    }
+    if (ejemplo.fase === 'dias') {
+      const opciones = [chipOficina('22', '22 días al mes'), chipOficina('cambiar', 'Cambiar personas'), salir];
+      if (!Number.isInteger(numero) || numero < 1 || numero > 31) return r('Escribe un número entero entre 1 y 31 días al mes.', opciones, 'Días de operación', 'Corregir días');
+      ejemplo.dias = numero;
+      ejemplo.tazas = Math.round(ejemplo.personas * 0.8 * 10) / 10;
+      ejemplo.kg = Math.round(ejemplo.tazas * ejemplo.dias * 8 / 10) / 100;
+      guardar('resultado');
+      return r('Con estos datos puedo orientarte sobre consumo. Una persona de Marley puede revisar el equipo y las condiciones según tu espacio y cómo sirven café.', [chipOficina('revisar', 'Revisar qué comparto'), chipOficina('cambiar', 'Cambiar mis datos'), salir], 'Personas, días y supuestos de cálculo', 'Revisar la consulta', [{ tipo: 'ficha', titulo: 'Consumo estimado de café', filas: [['Tazas al día', oficinaKg(ejemplo.tazas)], ['Café al mes', oficinaKg(ejemplo.kg) + ' kg']], nota: 'Usamos 0,8 tazas por persona y 8 g por taza. Ajusta los datos si tu oficina consume más o menos.' }]);
+    }
+    const confirmar = chipOficina('registrar', 'Enviar consulta de prueba');
+    if (comando === 'revisar' && ejemplo.fase === 'resultado') {
+      guardar('revision');
+      return r('Si confirmas, Marketing recibirá el resumen en el CRM de prueba. El equipo podrá responderte en este chat.', [confirmar, chipOficina('cambiar', 'Cambiar mis datos'), salir], 'Vista previa de los datos', 'Esperar confirmación', [{ tipo: 'ficha', titulo: 'Resumen para el equipo', filas: [['Empresa ficticia', 'Oficina Horizonte · Las Condes'], ['Consumo', `${ejemplo.personas} personas · ${ejemplo.dias} días · ${oficinaKg(ejemplo.tazas)} tazas al día · ${oficinaKg(ejemplo.kg)} kg al mes`], ['Consulta', 'Revisar equipo, espacio y condiciones'], ['Permiso', 'Responder en este chat. Sin promociones.']] }]);
+    }
+    if (comando === 'registrar' && ejemplo.fase === 'revision') {
+      const lead = M4()?.registrarConsultaOficina?.(ejemplo)?.lead;
+      if (!lead?.consultaConversacional) return r('Tu consulta sigue en borrador. Puedes intentar guardarla de nuevo o salir y mantener el otro recorrido abierto.', [confirmar, salir], 'Registro pendiente', 'Reintentar');
+      guardar(null);
+      const desde = c.cuentaId;
+      c.cuentaId = lead.id;
+      migrarCuenta(desde, lead.id);
+      const detalle = lead.consultaConversacional;
+      avisar('marketing', { tipo: 'consulta-conversacional', texto: `Oficina Horizonte · ${oficinaKg(detalle.tazas)} tazas al día · ${detalle.folio}`, leadId: lead.id });
+      registrar({ rol: c.rol, accion: 'consulta-conversacional', datoUsado: detalle.folio, sugerencia: 'Revisar en Marketing. Permiso de respuesta por chat.', nivel: 'persona', decidio: 'comprador' });
+      return r('Tu consulta quedó en la bandeja de Marketing. La respuesta del equipo aparecerá en esta conversación.', [chipOficina('crm', 'Ver cómo llegó al CRM')], 'Resumen aprobado por el comprador', 'Revisión de Marketing', [{ tipo: 'folio', folio: detalle.folio, estado: 'Recibida por Marketing', siguiente: 'El equipo revisa el caso y prepara el traspaso.' }], 'persona');
+    }
+    return r('Elige cómo quieres seguir con tu consulta.', [ejemplo.fase === 'revision' ? confirmar : chipOficina('revisar', 'Revisar qué comparto'), chipOficina('cambiar', 'Cambiar mis datos'), salir], 'Consulta en borrador', 'Continuar o salir');
+  }
+
   // Si hay una captura de datos en curso, sus respuestas van primero; lo demás sigue por el camino normal.
   function responderCliente(c, texto, opcion) {
     const s = estadoProto();
     migrarConversacion(c.cuentaId);
     const acciones = [];
     const reg0 = (datoUsado, nivel = 'regla') => reg(datoUsado, 'Respuesta aprobada del prototipo', nivel);
+    const ejemplo = flujoOficina(c, s, texto, opcion, acciones);
+    if (ejemplo) return ejemplo;
     const cap = puedeCapturar(c) ? capturaDe(c.cuentaId) : null;
     if (cap) {
       if (opcion && opcion.indexOf('cap:') === 0) return responderCaptura(c, s, cap, opcion, '', acciones);
@@ -782,7 +878,7 @@
       case 'baja':
         return bajaCliente(c, s, acciones);
       case 'soporte':
-        return iniciarEspera(c, s, 'falla', acciones);
+        return abrirSoporte(c, s, acciones);
       case 'incluye':
         return respuestaIncluye(c, s, acciones, reg0);
       case 'firma':
@@ -865,6 +961,7 @@
   }
 
   function abrirSoporte(c, s, acciones) {
+    if (c.ruta === 'C09' && s.customerCycle?.orders?.length) return irPestana('ayuda', acciones, dato => reg(dato, 'Registrar ayuda con folio'));
     return iniciarEspera(c, s, 'falla', acciones);
   }
 
@@ -1660,7 +1757,7 @@
     const e = entrada || {};
     const texto = typeof e.texto === 'string' ? e.texto.trim() : '';
     const opcion = typeof e.opcion === 'string' ? e.opcion : '';
-    if (!PRECIOS || !OFERTA) {
+    if ((!PRECIOS || !OFERTA) && !(c.lado === 'cliente' && c.ruta === 'C02' && (opcion.startsWith(EJ_OFICINA) || leerEstado().ejemploOficina?.cuentaId === c.cuentaId))) {
       cargarDatos();
       const aviso = msg('Estoy cargando los precios aprobados del prototipo. Intenta de nuevo en un momento.', [chip('inicio', 'Intentar de nuevo')]);
       if (c.lado === 'cliente') agregarMensaje(c.cuentaId, { canal: 'web', rol: 'agente', texto: aviso.texto, chips: aviso.chips, tarjetas: [], ts: ahora() });

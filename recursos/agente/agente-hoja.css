@@ -76,6 +76,13 @@ body.agente-abierto { overflow: hidden; }
 .agente-chip:disabled { opacity: 0.5; cursor: default; }
 
 .agente-acciones { padding: 8px 14px 0; background: var(--agente-blanco); }
+.agente-acciones[hidden] { display: none; }
+.agente-hoja[data-agente-ejemplo-activo] .agente-chips { flex: 0 0 auto; max-height: min(155px, 33dvh); }
+.agente-hoja[data-agente-ejemplo-activo] .agente-chip:first-child { background: var(--agente-amarillo); }
+.agente-hoja[data-agente-ejemplo-activo] .agente-kicker { font-size: 12px; letter-spacing: .07em; }
+.agente-hoja[data-agente-ejemplo-activo] .agente-aviso { font-size: 14px; }
+.agente-hoja[data-agente-ejemplo-activo] .agente-msg--agente:has(.agente-card) { max-width: 100%; }
+.agente-hoja[data-agente-ejemplo-activo] .agente-filas > div { grid-template-columns: minmax(70px, .65fr) minmax(0, 1.35fr); }
 .agente-persona { display: block; width: 100%; min-height: 44px; padding: 10px 14px; border: 0; border-radius: 10px; background: var(--agente-negro); color: var(--agente-amarillo); font: 700 14px/1.2 var(--mc-copy); text-align: center; cursor: pointer; }
 .agente-persona:hover { background: #000; color: var(--agente-blanco); }
 .agente-persona:disabled { opacity: 0.5; cursor: default; }
@@ -101,6 +108,7 @@ body.agente-abierto { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .agente-escribiendo::after { animation: none; }
 }
+html[data-motion="off"] .agente-escribiendo::after { animation: none; }
 
 /* Chat incrustado en #agente-portal (C09): no superpone nada de la página y usa el mismo lenguaje visual. */
 .agente-incrustado { position: relative; width: 100%; max-width: 100%; font-family: var(--mc-copy); color: var(--agente-negro); text-align: left; }

@@ -257,7 +257,7 @@ def schema(title, description, canonical, slug=None, faqs=None, schema_name=None
 
 def head(title, description, canonical, body_class, slug=None, faqs=None, schema_name=None):
     ld = schema(title,description,canonical,slug,faqs,schema_name)
-    return f'''<!doctype html><html lang="es-CL"><head><meta charset="utf-8"><link rel="icon" type="image/webp" href="../../recursos/marca/logo.webp"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0B0B0C"><title>{escape(title)}</title><meta name="description" content="{escape(description,quote=True)}"><link rel="canonical" href="{canonical}"><link rel="stylesheet" href="../marca/negro-marley.css?v=20261203fuentes"><link rel="stylesheet" href="../contenidos/contenidos.css?v={ASSET_VERSION}"><link rel="stylesheet" href="soluciones.css?v={ASSET_VERSION}">{ld}</head><body class="nm {body_class}" data-surface="{escape(body_class,quote=True)}"><a class="nm-skip" href="#contenido">Saltar al contenido</a><header class="ct-barra"><div class="nm-wrap"><a href="index.html" class="ct-brand"><span class="ld-logo" aria-hidden="true"></span><span>Empresas</span></a><nav aria-label="Navegación principal"><a class="ct-head-link" href="../contenidos/index.html">Contenidos</a><a class="ct-head-link" href="index.html">Soluciones</a></nav></div></header>'''
+    return f'''<!doctype html><html lang="es-CL"><head><meta charset="utf-8"><link rel="icon" type="image/webp" href="../../recursos/marca/logo.webp"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0B0B0C"><title>{escape(title)}</title><meta name="description" content="{escape(description,quote=True)}"><link rel="canonical" href="{canonical}"><link rel="stylesheet" href="../marca/negro-marley.css?v=20261203fuentes"><link rel="stylesheet" href="../contenidos/contenidos.css?v=20261203jerarquia"><link rel="stylesheet" href="soluciones.css?v={ASSET_VERSION}">{ld}</head><body class="nm {body_class}" data-surface="{escape(body_class,quote=True)}"><a class="nm-skip" href="#contenido">Saltar al contenido</a><header class="ct-barra"><div class="nm-wrap"><a href="index.html" class="ct-brand"><span class="ld-logo" aria-hidden="true"></span><span>Empresas</span></a><nav aria-label="Navegación principal"><a class="ct-head-link" href="../contenidos/index.html">Contenidos</a><a class="ct-head-link" href="index.html">Soluciones</a></nav></div></header>'''
 
 FOOTER = f'''<footer class="ct-footer"><div class="nm-wrap"><p>Marley Coffee Empresas · Contenido de orientación.</p></div></footer><script src="../contenidos/contenidos.js?v={ASSET_VERSION}" defer></script><script src="soluciones.js?v={ASSET_VERSION}" defer></script></body></html>'''
 
@@ -303,13 +303,16 @@ CONTENT_GUIDES = [
  {'slug':'como-evitar-quedarse-sin-cafe','title':'¿Cómo evitar quedarse sin café en el negocio?'},
 ]
 
+RETAIL_ORDER = ('hoteles', 'restaurantes', 'cafeterias', 'eventos-catering', 'oficinas', 'conveniencia', 'panaderias')
+
+
 def render_index(keyword_map):
     title='Máquinas de café para negocios | Marley Coffee Empresas'
     description='Compara máquinas de café para negocios según tipo de servicio, espacio, volumen y operación de restaurantes, hoteles, oficinas y locales.'
     canonical=BASE+'index.html'
     visual=INDEX_VISUAL
-    cards=''.join(f'<a class="ct-card sol-card" href="{p["slug"]}.html"><span class="ct-card-kind">{escape(p["buyer"])}</span><p class="sol-card-title">{escape(SOLUTION_SEO[p["slug"]]["h1"])}</p><p>{escape(p["answer"].split(".")[0])}.</p><span class="ct-card-arrow">Explorar <span aria-hidden="true">→</span></span></a>' for p in PAGES)
-    routes=''.join(f'<a class="sol-buyer-route" href="../landing/{escape(b["landing"], quote=True)}.html#oferta">{escape(b["etiqueta"])}</a>' for b in OFFER_DATA["buyers"])
+    cards=''.join(f'<a class="ct-card sol-card" href="{p["slug"]}.html"><span class="ct-card-kind">{escape(p["buyer"])}</span><p class="sol-card-title">{escape(SOLUTION_SEO[p["slug"]]["h1"])}</p><p>{escape(p["answer"].split(".")[0])}.</p><span class="ct-card-arrow">Explorar <span aria-hidden="true">→</span></span></a>' for p in sorted(PAGES, key=lambda item: RETAIL_ORDER.index(item["slug"])))
+    routes=''.join(f'<a class="sol-buyer-route" href="../landing/{escape(b["landing"], quote=True)}.html#oferta">{escape(b["etiqueta"])}</a>' for b in sorted(OFFER_DATA["buyers"], key=lambda item: RETAIL_ORDER.index(item["landing"])))
     group_total=sum(len(group['phrases']) for group in keyword_map['groups'].values())
     counts=keyword_map['counts']
     note=f'<p class="sol-keyword-note-details">Mapa basado en <code>{escape(keyword_map["source"]["file"])}</code>, clasificación del 9 de noviembre de 2026: {group_total} frases coherentes en grupos exclusivos. Las clases investigar ({counts["investigar"]}) y revisión ({counts["revision"]}) se documentan aparte; no se asignan a páginas comerciales.</p>'

@@ -4081,7 +4081,7 @@ body[data-current="C04"] .m4.m5 .r5-mobile-final-action{padding:0 0 24px}
 body[data-current="C04"] .m4.m5 .r3-step-guide li>span{width:34px;height:34px;flex-basis:34px;padding:8px}
 @media(min-width:760px){.m5 .ux-buyer-photo{max-height:210px!important}}
 </style>
-</head><body><div id="app" class="app"><main id="r5-initial" class="m4 m5 m4-client"><section class="ux-hero ux-hero-scroll"><div class="ux-hero-copy"><h1 id="ux-hero-title" data-vida="titulo">Café para empresas con máquina en comodato</h1><p class="r5-brandline">Café para empresas que mueve tu negocio.</p><p>Cuéntanos cómo sirves el café y te orientamos.</p><p><a class="m5-link" href="#condiciones">Ver cómo funciona</a></p><nav class="ux-hero-actions r5-dos-caminos" aria-label="Elige cómo empezar"><a class="m5-btn r3-c02-main" href="#C04" data-cierra-tarea="T1" data-cta-principal="cuentanos" data-evt="cta-cuentanos">Cuéntanos de tu negocio</a><a class="m5-btn r5-btn-claro" href="#C10" data-evt="cta-ver-productos">Ver packs y productos</a></nav></div></section>
+</head><body><div id="app" class="app"><main id="r5-initial" class="m4 m5 m4-client"><section class="ux-hero ux-hero-scroll"><div class="ux-hero-copy"><h1 id="ux-hero-title" data-vida="titulo">Café para empresas con máquina en comodato</h1><p class="r5-brandline">Café para empresas que mueve tu negocio.</p><p>Cuéntanos cómo sirves el café y te orientamos.</p><p><a class="m5-link" href="#condiciones">Ver cómo funciona</a></p><div class="ux-hero-actions r5-dos-caminos"><a class="m5-btn r3-c02-main" href="#C04" data-cierra-tarea="T1" data-cta-principal="cuentanos" data-evt="cta-cuentanos">Cuéntanos de tu negocio</a><div class="mc-hero-alternativas"><a class="m5-btn r5-btn-claro" href="#C10" data-evt="cta-ver-productos">Ver packs y productos</a><a class="m5-link mc-calculadora-link mc-calculadora-hero" href="calculadora.html" data-evt="calculator_open">Calcular consumo</a></div></div></div></section>
 <section id="condiciones" class="ux-strip" aria-labelledby="r5-initial-condiciones">
   <h2 id="r5-initial-condiciones" class="r5-strip-title">Así funciona Marley Coffee Empresas</h2>
   <p>La máquina queda en préstamo mientras compras café. El equipo confirma el modelo, el mínimo mensual y el plazo.</p>
@@ -4816,6 +4816,20 @@ window.M4 = (() => {
       else promote(s);
   }
   function saveContact(data) { return update((s) => saveContactInState(s, data)); }
+  function registrarConsultaOficina(datos) {
+    return update(s => {
+      if (s.lead?.consultaConversacional || s.customerCycle || s.proposal || s.lead?.email || s.lead?.phone || s.lead?.name || (s.answers.negocio && s.answers.negocio !== 'OCS')) return;
+      const lead = ensureLead(s);
+      const at = now();
+      const contextoCampana = lead.attribution && (lead.attribution.utmSource || lead.attribution.labSource);
+      Object.assign(lead, { name: 'Equipo de Oficina Horizonte', company: 'Oficina Horizonte', channel: 'web', followupChannel: 'web', marketingConsent: false, chatAt: at, consultationRequested: true });
+      if (!contextoCampana) lead.source = 'Chat del sitio';
+      s.answers.negocio = 'OCS';
+      setComunaInState(s, 'Las Condes');
+      lead.consultaConversacional = { folio: uid('CON'), estado: 'marketing', permiteRespuestaWeb: true, at,
+        personas: datos.personas, dias: datos.dias, tazas: datos.tazas, kg: datos.kg };
+    });
+  }
   function passStart() { return update((s) => { const L = ensureLead(s); if (!L.formSeen) L.formSeen = now(); }); }
   // Las 5 claves del diagnóstico (las usa también el CRM: guion de llamada, ficha y propuesta).
   // 15-10: «Monodosis (pods)» sale de las bebidas porque es una máquina, no una bebida, y confundía.
@@ -5665,7 +5679,7 @@ window.M4 = (() => {
   importLandingHandoff();
   setInterval(tick, 1000);
   return { MODE, STATIC, KEY, TAB, TEST, SYNC, TM, crmTestState, now, get, update, subscribe, emit, EV, M2_ORDER, BANDS, band, HORECA, B2B_SEGMENTS, FIN_W, accountStats, AGENTS, QUESTIONS, Q, STEPS, DEFAULTS, question, questionsFor, stepKeys, stepInfo, MODE_TXT, stepReady, suggested, score, identified, isMQL, sqlCandidate, stage, execOf, zoneOf, firstName, recommendation, formatFor, nextActionFor, zonePts, importLandingHandoff, landingImportIssue, landingFocus,
-    startQuote, prepareMachineQuote, saveContact, saveCreatorInterest, ensureDemoContact, passStart, setComuna, answer, confirmStep, stepBack, chooseChannel, enterPortal, viewProposal, clientSend, acceptProposal, lmInterest, remind, requestService, shareReferral, lmReached, execTake, execSend, callNow, callField, callNotes, callOutcome, FICHA, saveQuote, setQuote, portalState, clientCall, sendProposal, acceptSql, reviewSubject, reviewProposal, reviewTask, demoAccount, pointsFor, pointFor, setDemoContext, ideaEmail, reorder, setRole, select, selectConv, setAutopilot, reset, loadExample, exampleState, acceptedExample, scene };
+    startQuote, prepareMachineQuote, saveContact, registrarConsultaOficina, saveCreatorInterest, ensureDemoContact, passStart, setComuna, answer, confirmStep, stepBack, chooseChannel, enterPortal, viewProposal, clientSend, acceptProposal, lmInterest, remind, requestService, shareReferral, lmReached, execTake, execSend, callNow, callField, callNotes, callOutcome, FICHA, saveQuote, setQuote, portalState, clientCall, sendProposal, acceptSql, reviewSubject, reviewProposal, reviewTask, demoAccount, pointsFor, pointFor, setDemoContext, ideaEmail, reorder, setRole, select, selectConv, setAutopilot, reset, loadExample, exampleState, acceptedExample, scene };
 })();
 </script><script>
 /* Marley Coffee Empresas · v4 · piezas de interfaz compartidas (íconos, imágenes, video con marca, chat). */
@@ -5802,13 +5816,13 @@ window.M5UI = (() => {
     const source = mobile ? `<source media="(max-width:767px)" ${deferred ? 'data-scene-srcset' : 'srcset'}="${mobile}">` : '';
     return `<picture>${source}<img class="m5-film-poster" src="${deferred ? deferredPoster : src}" ${deferred ? `data-scene-poster="${src}"` : ''} alt="${esc(label)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></picture>`;
   }
-  function film(key, { mode = 'scroll', label = '', cls = '', eager = false, still = 'poster', deferred = false, manual = false, preview = false } = {}) {
+  function film(key, { mode = 'scroll', label = '', cls = '', eager = false, still = 'poster', deferred = false, manual = false, preview = false, widePoster = false } = {}) {
     const s = D.SCENES[key];
     if (WF()) return `<div class="m5-film ${cls}"><div class="m5-ph"><b>VIDEO</b><span>${esc(label || s.alt)}</span><span>Toma continua · ${mode === 'scroll' ? 'avanza al bajar y retrocede al subir' : mode === 'loop' ? 'loop sin sonido; se pausa fuera de pantalla' : 'plano final fijo'}</span></div></div>`;
-    const isStill = mode === 'still' || M.STATIC || Boolean(s.stillOnly) || (reduce() && !preview);
+    const isStill = mode === 'still' || M.STATIC || Boolean(s.stillOnly) || (reduce() && !preview && mode !== 'loop');
     const src = isStill && still === 'fin' ? s.fin : s.poster; const srcM = isStill && still === 'fin' ? s.fin : s.posterM;
     const control = !isStill && (manual || preview) ? '<button type="button" class="mc-film-control" data-film-control>' + (preview ? 'Reproducir video' : 'Ver escena') + '</button>' : '';
-    return `<div class="m5-film ${cls}" ${deferred ? 'data-escena-vista' : ''} ${isStill ? '' : `data-film="${key}" data-mode="${mode}"${preview ? ' data-film-preview' : ''}`}>${scenePoster(src, srcM, s.alt, deferred, eager)}${isStill ? '' : '<span class="m5-film-load" aria-hidden="true">Cargando escena…</span>'}${control}</div>`;
+    return `<div class="m5-film ${cls}" ${deferred ? 'data-escena-vista' : ''} ${isStill ? '' : `data-film="${key}" data-mode="${mode}"${preview ? ' data-film-preview' : ''}`}>${scenePoster(src, widePoster ? null : srcM, s.alt, deferred, eager)}${isStill ? '' : '<span class="m5-film-load" aria-hidden="true">Cargando escena…</span>'}${control}</div>`;
   }
   // Cámara sobre imagen en alta (carrusel de máquinas, 13-10): un lienzo dibuja en cada cuadro el recorte de la foto
   // original (2752 px) y las capas de luz de cada lámpara. Sin video que buscar: va fluido y la ficha cambia con la cámara.
@@ -6062,13 +6076,18 @@ window.M5UI = (() => {
       img.removeAttribute('data-scene-poster');
     });
     const drivers = new Set();
-    players = players.filter((p) => p.el.isConnected);
+    const dialog = document.querySelector('.mc-maquina-detalle[open]');
+    players = players.filter(p => {
+      if (p.el.isConnected) return true;
+      if (p.video?.parentElement === p.el) p.video.pause();
+      return false;
+    });
     for (const p of players) {
       const r = p.driver.getBoundingClientRect();
       const near = r.bottom > -vh * 0.5 && r.top < vh * 1.8;
       const inView = Math.min(r.bottom, vh) - Math.max(r.top, 0);
       const optedIn = p.preview && scenePlayback.get(p.sceneId) === true;
-      const visible = inView > 0 && (!p.preview || optedIn || inView >= r.height * 0.5);
+      const visible = (!dialog || dialog.contains(p.el)) && inView > 0 && (!p.preview || optedIn || inView >= r.height * 0.5);
       const canPlay = wantsPlayback(p) && (!reduce() || optedIn);
       if (canPlay && (p.el.hasAttribute('data-escena-vista') ? visible && r.height > 0 : near)) startLoading(p);
       if (p.mode === 'scroll' && near && scrub(p, progressOf(p.driver))) moving = true;
@@ -6146,7 +6165,7 @@ window.M5UI = (() => {
     root.querySelectorAll('[data-film]').forEach((el) => {
       if (el.__m5) return; el.__m5 = true; const p = makePlayer(el); players.push(p);
       // Si el video ya está cargado (otra visita a la pantalla), se muestra al tiro sin esperar.
-      if (!p.control && !el.hasAttribute('data-escena-vista') && vids[p.src + '|' + p.mode]) startLoading(p);
+      if (!p.control && !reduce() && !el.hasAttribute('data-escena-vista') && vids[p.src + '|' + p.mode]) startLoading(p);
     });
     // Las capas del carrusel se piden cuando la sección se acerca (camFrame), no al cargar la página.
     reveal(root);
@@ -6220,7 +6239,7 @@ window.M9Catalog = (() => {
   function stockAlertHTML(id,{compact=false}={}){
     const scenario=stockFor(id),product=byId[id];if(!scenario||!product)return '';
     const alt=byId[scenario.alternative],requested=stockAlertRequested(id),label=scenario.status==='agotado'?'Sin disponibilidad · simulación':'Disponibilidad baja · simulación';
-    return `<aside class="m9-stock-alert${compact?' m9-stock-alert--compact':''}" aria-label="Aviso de disponibilidad de prueba"><b>${label}</b><p>Escenario de prueba; no consulta inventario real. Puedes seguir con el pedido.</p><p>Alternativa de la misma familia: <strong>${esc(alt?.name||'opción por cotizar')}</strong>. El equipo valida preparación y compatibilidad.</p><div class="m9-stock-actions"><button type="button" class="m5-link" data-m9-stock-alt="${esc(scenario.alternative)}">Ver alternativa</button>${requested?'<span role="status">Aviso simulado guardado</span>':'<button type="button" class="m5-link" data-m9-stock-remind="'+esc(id)+'" data-stock-status="'+esc(scenario.status)+'">Avísame cuando vuelva</button>'}</div></aside>`;
+    return `<aside class="m9-stock-alert${compact?' m9-stock-alert--compact':''}" aria-label="Aviso de disponibilidad de prueba"><b>${label}</b><p>Disponibilidad por confirmar. Puedes guardar este producto como interés en tu cotización.</p><p>Otra opción para evaluar: <strong>${esc(alt?.name||'opción por cotizar')}</strong>. El equipo valida preparación y compatibilidad.</p><div class="m9-stock-actions"><button type="button" class="m5-link" data-m9-stock-alt="${esc(scenario.alternative)}">Ver alternativa</button>${requested?'<span role="status">Aviso simulado guardado</span>':'<button type="button" class="m5-link" data-m9-stock-remind="'+esc(id)+'" data-stock-status="'+esc(scenario.status)+'">Avísame cuando vuelva</button>'}</div></aside>`;
   }
   function snapshot(s){return {items:lines(s),note:note(s),version:version(s),machineReference:journey(s).machine||null};}
   function continueTarget(s=M.get()){
@@ -6398,7 +6417,7 @@ window.M4C = (() => {
       params.set('seccion', k);
       return `?${params.toString()}#C02`;
     };
-    const nav = [['condiciones', 'Cómo funciona'], ['C10', 'Productos'], ['C11', 'Máquinas'], ['negocios', 'Por rubro'], ['servicios', 'Servicios'], ['C08', 'Casos y guías']].map(([k, l]) => { const current = k === route || (k === 'negocios' && route === 'C04') || (k === 'C10' && ['C05','C06'].includes(route) && navJourney.productsAt) || (k === 'negocios' && ['C05','C06'].includes(route) && !navJourney.productsAt); const active = current ? ' aria-current="page" class="is-current"' : ''; return k[0] === 'C' ? `<a href="#${k}" data-go="${k}" ${k==='C10'?'data-m9-open':''}${active}>${l}</a>` : `<a href="${esc(sectionHref(k))}" data-a="anchor" data-v="${k}"${active}>${l}</a>`; }).join('');
+    const nav = [['condiciones', 'Cómo funciona'], ['insumos', 'Productos'], ['negocios', 'Máquinas por rubro'], ['servicios', 'Servicios'], ['C08', 'Casos y guías']].map(([k, l]) => { const current = k === route || (k === 'negocios' && route === 'C04') || (k === 'C10' && ['C05','C06'].includes(route) && navJourney.productsAt) || (k === 'negocios' && ['C05','C06'].includes(route) && !navJourney.productsAt); const active = current ? ' aria-current="page" class="is-current"' : ''; return k[0] === 'C' ? `<a href="#${k}" data-go="${k}" ${k==='C10'?'data-m9-open':''}${active}>${l}</a>` : `<a href="${esc(sectionHref(k))}" data-a="anchor" data-v="${k}"${active}>${l}</a>`; }).join('');
     return `<div class="m4 m5 m4-client ${cls}">
 <header class="m5-top"><div class="m5-top-in"><a class="m5-brand" href="#C02" data-go="C02" aria-label="Marley Coffee Empresas, inicio">${U.logo()}<span>Empresas</span></a>
 ${focus ? '' : `<nav class="m5-nav" aria-label="Secciones de Empresas">${nav}</nav><details class="ux-mobile-nav"><summary>Menú</summary><nav aria-label="Secciones de Empresas en móvil"><div class="mc-menu-destinos">${nav}</div><div class="mc-menu-utilidades"><a href="#C09" data-go="C09" ${route === 'C09' ? 'aria-current="page" class="is-current"' : ''}>Mi portal</a><a href="#C01" data-go="C01">Tienda</a></div></nav></details>`}
@@ -6428,29 +6447,30 @@ ${mbar ? `<div class="m5-mbar" role="region" aria-label="Acción principal" iner
     const faq = D.FAQ.map(([q, a]) => `<details><summary><h3>${esc(q)}</h3></summary><p>${esc(a)}</p></details>`).join('');
     return shell(`
 <section class="ux-hero ux-hero-scroll" data-driver aria-labelledby="ux-hero-title"><div class="ux-wrap ux-hero-grid ux-hero-stage">
-  <div class="ux-hero-copy"><span class="ux-eyebrow">Marley Coffee Empresas</span><h1 id="ux-hero-title" data-vida="titulo">Café para empresas con máquina en comodato</h1><p>${esc(D.BUSINESS[chosen] ? B.h + '.' : 'Cuéntanos cómo sirves el café y te orientamos.')}</p><div class="ux-hero-actions"><a class="m5-btn" href="#condiciones" data-evt="guia-como-funciona">Ver cómo funciona ${icon('arrow',18)}</a><button type="button" class="m5-link" data-go="C11">Ya sé cuál me interesa</button></div></div>
-  <div class="ux-hero-media">${V.film('hero',{mode:'once',eager:true,label:'Café Marley Coffee para empresas'})}</div>
+  <div class="ux-hero-copy"><span class="ux-eyebrow">Marley Coffee Empresas</span><h1 id="ux-hero-title" data-vida="titulo">Café para empresas con máquina en comodato</h1><p>${esc(D.BUSINESS[chosen] ? B.h + '.' : 'Cuéntanos cómo sirves el café y te orientamos.')}</p><div class="ux-hero-actions r5-dos-caminos"><button type="button" class="m5-btn r3-c02-main" data-m10-unknown data-cierra-tarea="T1" data-cta-principal="cuentanos" data-evt="cta-cuentanos">Cuéntanos de tu negocio</button><div class="mc-hero-alternativas"><button type="button" class="m5-btn r5-btn-claro" data-m9-open data-evt="cta-ver-productos">Ver packs y productos</button><a class="m5-link mc-calculadora-link mc-calculadora-hero" href="calculadora.html" data-evt="calculator_open">Calcular consumo</a></div></div></div>
+  <div class="ux-hero-media" data-mc-entrada>${V.film('hero',{mode:'loop',eager:true,label:'Café Marley Coffee para empresas'})}</div>
 </div></section>
 <section class="ux-strip" id="condiciones" aria-label="Así funciona Marley Coffee Empresas">
   <h2 class="r5-strip-title" data-vida="titulo">Así funciona Marley Coffee Empresas</h2>
   <div class="mc-proceso" data-mc-proceso>
-    <div class="mc-proceso-opciones" role="group" aria-label="Pasos del comodato" hidden>
+    <div class="mc-proceso-nav"><div class="mc-proceso-opciones" role="group" aria-label="Pasos del comodato" hidden>
       <button type="button" data-mc-paso="0" aria-controls="mc-paso-equipo" aria-pressed="true"><span aria-hidden="true">1</span> Equipo</button>
       <button type="button" data-mc-paso="1" aria-controls="mc-paso-carga" aria-pressed="false"><span aria-hidden="true">2</span> Carga inicial</button>
       <button type="button" data-mc-paso="2" aria-controls="mc-paso-validacion" aria-pressed="false"><span aria-hidden="true">3</span> Validación</button>
-    </div>
-    <div class="mc-proceso-escenario">
-      <article class="mc-proceso-ficha" data-mc-ficha id="mc-paso-equipo"><h3>Máquina en comodato</h3><p>La máquina queda en préstamo mientras compras café e insumos para tu negocio.</p></article>
-      <article class="mc-proceso-ficha" data-mc-ficha id="mc-paso-carga"><h3>Carga base inicial</h3><p><strong class="mc-proceso-precio">$1.491.220</strong> netos referenciales, con kit y filtro.</p><details class="cmp-detalle-c"><summary>Ver condiciones de la carga base</summary><p>La referencia corresponde a negocios de flujo bajo o medio. Se paga antes de instalar y no corresponde a una mensualidad.</p></details></article>
-      <article class="mc-proceso-ficha" data-mc-ficha id="mc-paso-validacion"><h3>Condiciones finales</h3><p>El equipo confirma el modelo, el mínimo mensual y el plazo de entrega antes de formalizar.</p></article>
     </div>
     <div class="mc-proceso-controles" hidden>
       <button type="button" data-mc-anterior>Anterior</button>
       <span data-mc-estado role="status">Paso 1 de 3</span>
       <button type="button" data-mc-siguiente>Siguiente</button>
     </div>
+    </div>
+    <div class="mc-proceso-escenario">
+      <article class="mc-proceso-ficha" data-mc-ficha id="mc-paso-equipo"><div class="mc-proceso-texto"><span class="mc-proceso-numero">Paso 1 de 3</span><h3>Máquina en comodato</h3><p>La máquina queda en préstamo mientras compras café e insumos para tu negocio.</p></div><img src="recursos/maquinas/bar_foto.webp" alt="Máquina Bar para espresso" loading="lazy" decoding="async" data-mc-entrada></article>
+      <article class="mc-proceso-ficha" data-mc-ficha id="mc-paso-carga"><div class="mc-proceso-texto"><span class="mc-proceso-numero">Paso 2 de 3</span><h3>Carga base inicial</h3><p><strong class="mc-proceso-precio">$1.491.220</strong> netos referenciales, con kit y filtro.</p><details class="cmp-detalle-c"><summary>Ver condiciones de la carga base</summary><p>La referencia corresponde a negocios de flujo bajo o medio. Se paga antes de instalar y no corresponde a una mensualidad.</p></details></div><img src="recursos/marca/vaso-marley-negro-barra.webp" alt="Café e insumos para servir" loading="lazy" decoding="async" data-mc-entrada></article>
+      <article class="mc-proceso-ficha" data-mc-ficha id="mc-paso-validacion"><div class="mc-proceso-texto"><span class="mc-proceso-numero">Paso 3 de 3</span><h3>Condiciones finales</h3><p>El equipo confirma el modelo, el mínimo mensual y el plazo de entrega antes de formalizar.</p></div><img src="recursos/escenas/hotel/poster.webp" alt="Espacio de café en un hotel" loading="lazy" decoding="async" data-mc-entrada></article>
+    </div>
   </div>
-  <div class="mc-compare-head"><h3 class="cmp-compara-titulo">Cuatro máquinas para distintas formas de servir</h3></div>
+  <div class="mc-compare-head"><h2 class="cmp-compara-titulo">Cuatro máquinas para distintas formas de servir</h2></div>
   <div class="mc-compare-media">
     <div class="cmp-home-maquinas" id="mc-compara-lista" role="region" aria-label="Compara las cuatro máquinas" tabindex="0"><!-- maquinas-comodato --></div>
     <div class="mc-proceso-controles mc-compara-controles" hidden>
@@ -6467,7 +6487,7 @@ ${mbar ? `<div class="m5-mbar" role="region" aria-label="Acción principal" iner
     <h2 id="h-negocios" aria-live="polite">Así se vería en tu ${esc(espacio)}</h2>
     <div class="mc-buyer-options" role="group" aria-label="Tipo de negocio">${tabs}</div>
   </div>
-  <div class="mc-buyer-scene" id="panel-biz">${V.film(B.scene, { mode:'once', deferred:true, preview:true, label:'Cómo se vería el café para ' + article(biz) })}</div>
+  <div class="mc-buyer-scene" id="panel-biz">${V.film(B.scene, { mode:'loop', deferred:true, label:'Cómo se vería el café para ' + article(biz) })}</div>
 </div></section>
 <section class="ux-section ux-machine-scroll" id="maquinas" data-driver><div class="ux-wrap ux-machine-scroll-stage"><div class="ux-machine-visual">${V.cam('barras',{label:'Animación de las máquinas Marley Coffee'})}</div><div class="ux-cafe-card"><div><span class="ux-eyebrow">Máquina en comodato</span><span class="ux-machine-caption" data-machine-caption role="status" aria-live="polite" aria-atomic="true">Máquina Bar</span><h2>¿Qué máquina de café me prestan en comodato?</h2><h3 class="r5-machine-answer">${esc(D.MACHINES[B.machine].name)}: ${esc(D.MACHINES[B.machine].kind)}</h3><p class="r5-brandline">Una máquina para tu forma de servir.</p><p>${esc(D.MACHINES[B.machine].line)}</p><p>Prestamos la máquina; compras insumos cada mes y te orientamos según tu operación.</p></div><button type="button" class="m5-btn" data-a="quote">Armar mi solución ${icon('arrow',18)}</button></div></div></section>
 <section class="ux-section" id="servicios"><div class="ux-wrap"><div class="ux-head"><div><span class="ux-eyebrow">Más para tu negocio</span><h2>Servicios y experiencias.</h2></div><p>Agrega lo que te interese a tu propuesta.</p></div><details class="m5-more"><summary>Explorar servicios disponibles</summary>${bento}</details><p class="m5-cta-note">Servicios y condiciones sujetos a confirmación.</p><details class="m5-more"><summary>¿Creas contenido sobre café o gastronomía?</summary><p>Conversemos sobre una posible colaboración.</p><button type="button" class="m5-btn m5-btn--ghost" data-a="creator-interest">Conversar sobre una alianza</button></details></div></section>
@@ -12978,7 +12998,7 @@ body[data-current="R02"] .m5-roles-head h1{color:#171717!important}
       // El tipo de negocio se guarda para el formulario, el cuestionario y el CRM (el traspaso que ya existía).
       if (!yaElegido) M.update(function (s) { if (!s.answers.negocio) s.answers.negocio = entrada.biz; });
     }
-    const buyer = DATA.offer.buyers.find(function (b) { return b.landing === entrada.slug; });
+    const buyer = DATA?.offer?.buyers.find(function (b) { return b.landing === entrada.slug; });
     if (buyer && buyer.mensaje) C.ui.landingFrase = buyer.mensaje;
   }
   function businessPhrase(offer) {
@@ -13164,9 +13184,10 @@ body[data-current="R02"] .m5-roles-head h1{color:#171717!important}
   // para que no aparezca el ícono de imagen rota mientras esperan.
   const FOTO_PENDIENTE = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
   function c02Wrap() {
+    if (!DATA) return C.__r3Original.C02();
     const offer = buyerFor(M.get());
     if (offer && !(M.get().answers && M.get().answers.negocio)) C.ui.biz = offer.negocio;
-    return c02Layout(C.__r3Original.C02().replace(/<div class="ux-hero-actions">[\s\S]*?<\/div>/, '<div class="ux-hero-actions r5-dos-caminos"><button type="button" class="m5-btn r3-c02-main" data-m10-unknown data-cierra-tarea="T1" data-cta-principal="cuentanos" data-evt="cta-cuentanos">Cuéntanos de tu negocio</button><div class="mc-hero-alternativas"><button type="button" class="m5-btn r5-btn-claro" data-m9-open data-evt="cta-ver-productos">Ver packs y productos</button><a class="m5-link mc-calculadora-link mc-calculadora-hero" href="calculadora.html" data-evt="calculator_open">Calcular consumo</a></div></div>').replace(/<p class="m5-hero-products">[\s\S]*?<\/p>/, ''));
+    return c02Layout(C.__r3Original.C02().replace(/<p class="m5-hero-products">[\s\S]*?<\/p>/, ''));
   }
   function c02Layout(html) {
     const originalStart = '<section class="ux-hero ux-hero-scroll"';
@@ -13193,21 +13214,31 @@ body[data-current="R02"] .m5-roles-head h1{color:#171717!important}
     // (la de intención de esa landing, tomada de oferta_por_buyer.json). El resto del inicio es el mismo.
     const frase = fraseDeEntrada();
     if (frase) hero = hero.replace(/(<h1\b[^>]*>[\s\S]*?<\/h1>\s*)<p>[\s\S]*?<\/p>/, function (todo, titulo) { return titulo + '<p>' + esc(frase) + '</p>'; });
+    if (frase && C.ui.landing === 'oficinas') {
+      hero = hero.replace('Café para empresas con máquina en comodato', 'Café para tu oficina en autoservicio')
+        .replace('>Calcular consumo</a>', '>Calcular por persona</a>');
+    }
+    if (frase && C.ui.landing === 'hoteles') {
+      hero = hero.replace('Café para empresas con máquina en comodato', 'Café para desayunos y habitaciones de hotel');
+    }
     const maquinas = Object.entries(DATA.offer.maquinas).map(([id, m]) => {
-      const compradores = DATA.offer.buyers.filter(b => b.maquina === id).map(b => b.etiqueta);
+      const compradores = (D.BUSINESS_ORDER || []).filter(key => D.BUSINESS[key].machine === id).map(key => key === 'OCS' ? 'Oficinas' : key);
       return '<article class="mc-card cmp-home-maquina"><img src="' + FOTO_PENDIENTE + '" data-comodato-foto="recursos/maquinas/' + id + '_foto.webp" alt="' + esc(m.nombre) + '" width="240" height="165" loading="lazy" decoding="async" data-zoom data-zoom-grupo="maquinas">' +
       '<h4>' + esc(m.nombre) + '</h4><p class="cmp-maquina-buyer">' + esc(compradores.join(' · ')) + '</p><p>' + esc(m.linea) + '</p>' +
-      '<dl><div><dt>Capacidad</dt><dd>' + esc(m.tazas) + '</dd></div><div><dt>Atención</dt><dd>' + esc(id === 'bar' ? 'Con barista' : m.atencion) + '</dd></div></dl></article>';
+      '<dl><div><dt>Capacidad</dt><dd>' + esc(m.tazas) + '</dd></div><div><dt>Atención</dt><dd>' + esc(id === 'bar' ? 'Con barista' : m.atencion) + '</dd></div></dl><button type="button" class="mc-btn mc-btn--sec" data-mc-machine-open="' + esc(id) + '">Ver ' + esc(m.nombre) + '</button></article>';
     }).join('');
-    const strip = getSection('<section class="ux-strip"', 'strip').replace('<!-- maquinas-comodato -->', maquinas);
-    const coffee = getSection('<section class="ux-section" id="insumos"', 'coffee').replace(/<\/section>$/, '</section>');
-    const business = getSection('<section class="ux-section" id="negocios"', 'business');
-    let machine = getSection('<section class="ux-section ux-machine-scroll" id="maquinas"', 'machine');
+    const strip = getSection('<section class="ux-strip"', 'strip').replace('<!-- maquinas-comodato -->', maquinas).replace('class="mc-compare-head"', 'class="mc-compare-head" id="negocios"').replace('class="mc-compare-media"', 'class="mc-compare-media" id="maquinas"');
+    const lines = DATA.prices.lines || [];
+    const productCards = lines.map((line, i) => {
+      const photo = line.k === 'cafe' ? 'recursos/productos/keep-on-moving-grano.webp' : line.foto;
+      return '<article class="mc-pack-line"><div class="mc-pack-photo"' + (i === 0 ? ' data-mc-entrada' : '') + '><img src="' + esc(photo) + '" alt="' + esc(line.t) + '" width="300" height="260" loading="lazy" decoding="async"></div><h3>' + esc(line.t) + '</h3>' + (line.d ? '<p>' + esc(line.d) + '</p>' : '') + '<strong>' + money(line.precio) + '</strong>' + (line.k === 'cafe' ? '<small>Envase referencial</small>' : '') + '</article>';
+    }).join('');
+    const coffee = '<section id="insumos" class="mc-pack-showcase" aria-labelledby="mc-pack-heading"><header class="mc-pack-header"><div><h2 id="mc-pack-heading">¿Qué trae tu pack de partida?</h2><p>Café e insumos de la carga inicial. Precios netos referenciales por línea.</p></div><button type="button" class="m5-btn" data-m9-open>Ver packs y productos</button></header>' +
+      '<div class="mc-proceso-controles mc-pack-controles" hidden><button type="button" data-mc-maquina-anterior aria-controls="mc-pack-lista">Anterior</button><span data-mc-maquina-estado role="status"></span><button type="button" data-mc-maquina-siguiente aria-controls="mc-pack-lista">Siguiente</button></div>' +
+      '<div id="mc-pack-lista" class="mc-pack-lista" role="region" aria-label="Productos del pack de partida" tabindex="0">' + productCards + '</div>' +
+      '<div class="mc-pack-totales"><p><span>Insumos</span><strong>' + money(DATA.prices.totals.insumos) + '</strong></p><p><span>Kit y filtro</span><strong>' + money(DATA.prices.kit.precio + DATA.prices.filter.precio) + '</strong></p><p><span>Carga inicial referencial</span><strong>' + money(DATA.prices.totals.antes_de_instalar) + '</strong> <small>+ IVA</small></p></div></section>';
     let services = getSection('<section class="ux-section" id="servicios"', 'services');
     let faq = getSection('<section class="ux-section ux-faq" id="faq"', 'faq');
-    machine = machine.replace('class="ux-section ux-machine-scroll"', 'class="ux-section ux-machine-scroll r3-c02-machine"')
-      .replace('class="ux-wrap ux-machine-scroll-stage"', 'class="ux-wrap ux-machine-scroll-stage r3-c02-machine-wrap"');
-    machine = machine.replace('class="m5-film-poster"', 'class="m5-film-poster" data-zoom data-zoom-grupo="maquinas" data-zoom-src="recursos/escenas/barras/poster.webp"');
     const serviceWrap = '<div class="ux-wrap">', serviceEnd = services.lastIndexOf('</div></section>');
     const serviceInsideStart = services.indexOf(serviceWrap) + serviceWrap.length;
     const serviceInside = services.slice(serviceInsideStart, serviceEnd);
@@ -13232,9 +13263,9 @@ body[data-current="R02"] .m5-roles-head h1{color:#171717!important}
     const cta = strip.match(/<button\b[^>]*data-cierra-tarea="T1"[^>]*>[\s\S]*?<\/button>/)?.[0] || '';
     const ctaEnd = '<div class="r3-c02-end-actions" aria-label="Siguiente paso">' + cta +
       '<a class="m5-link mc-calculadora-link" href="calculadora.html" data-evt="calculator_open">Calcular consumo</a></div>';
-    const pair = '<div class="r3-c02-product-pair">' + coffee + machine + '</div>';
-    const opciones = '<section class="mc-home-recursos" aria-label="Productos, servicios y ayuda"><h2>Productos, servicios y ayuda</h2>' + pair + services + faq + ctaEnd + '</section>';
-    return html.slice(0, heroStart) + hero + strip + business + opciones + html.slice(faqEnd);
+    const conversacion = '<section class="mc-conversacion-entrada" aria-labelledby="mc-conversacion-titulo"><div><h3 id="mc-conversacion-titulo">Calcula el consumo en una conversación</h3><p>Prueba con una oficina ficticia. El asistente estima el consumo y te muestra qué datos recibiría el equipo.</p></div><button type="button" class="m5-btn" data-m7-open="ayuda" data-agente-ejemplo aria-haspopup="dialog" data-evt="ejemplo_conversacional">Probar el asistente</button></section>';
+    const opciones = '<section class="mc-home-recursos" aria-label="Servicios y ayuda"><h2>Servicios y ayuda</h2>' + services + faq + conversacion + ctaEnd + '</section>';
+    return html.slice(0, heroStart) + hero + coffee + strip + opciones + html.slice(faqEnd);
   }
   function c04Wrap() {
     let html = ensureGuide(C.__r3Original.C04(), 1), offer = buyerFor(M.get());
@@ -14716,7 +14747,7 @@ body:not(.r5-con-barra) .r5-aviso{bottom:calc(16px + env(safe-area-inset-bottom,
         ? '<button type="button" class="m5-btn r5-btn-hecho" aria-pressed="true" data-r5-ver-carro><span class="r5-chk" aria-hidden="true">✓</span>&nbsp;Pack en tu cotización</button><button type="button" class="r5-link" data-r5-pack-quitar>Quitar el pack</button>'
         : '<button type="button" class="m5-btn r3-pack-choose" data-r3-pack="recommended">Elegir este pack</button>';
       return '<section class="r5-bloque r5-pack" aria-labelledby="r5-pack-t"><header><h2 id="r5-pack-t">Tu pack de partida</h2></header>' +
-        '<article class="r3-pack-card r5-pack-card' + (elegido ? " is-elegido" : "") + '" data-r5-pack>' + (elegido ? '<span class="r5-sello">✓ Elegido</span>' : "") + '<p class="premium-pack-net"><b>' + money(suma + fijo()) + '</b> neto · incluye kit y filtro</p><details class="premium-pack-breakdown"><summary>Productos y precios (' + pack.length + ')</summary><p>' + esc(recomendado) + '</p><ul class="r3-pack-lines">' + filas + '</ul><dl class="r3-pack-total"><div><dt>Productos del pack</dt><dd>' + money(suma) + '</dd></div><div><dt>Kit de instalación y filtro</dt><dd>' + money(DATA.prices.kit.precio + DATA.prices.filter.precio) + '</dd></div><div class="r3-total"><dt>Total del pack</dt><dd>' + money(suma + fijo()) + "</dd></div></dl></details>" +
+        '<article class="r3-pack-card r5-pack-card' + (elegido ? " is-elegido" : "") + '" data-r5-pack>' + (elegido ? '<span class="r5-sello">✓ Elegido</span>' : "") + '<p class="premium-pack-net"><b>' + money(suma + fijo()) + '</b> neto · incluye kit y filtro</p><details class="premium-pack-breakdown" open><summary>Productos y precios (' + pack.length + ')</summary><p>' + esc(recomendado) + '</p><ul class="r3-pack-lines">' + filas + '</ul><dl class="r3-pack-total"><div><dt>Productos del pack</dt><dd>' + money(suma) + '</dd></div><div><dt>Kit de instalación y filtro</dt><dd>' + money(DATA.prices.kit.precio + DATA.prices.filter.precio) + '</dd></div><div class="r3-total"><dt>Total del pack</dt><dd>' + money(suma + fijo()) + "</dd></div></dl></details>" +
         '<div class="r5-pack-acc">' + boton + '</div><details class="r3-quote-reference r5-reference"><summary>Referencia · cotización Marley · 19-oct-2026</summary><p>La cotización completa de Marley del 19-oct-2026, con todas las líneas, suma ' + money(DATA.prices.totals && DATA.prices.totals.antes_de_instalar || 1491220) + " neto con kit y filtro.</p></details></article></section>";
     }
     function bloqueMas(offer, c) {
@@ -21784,8 +21815,6 @@ body[data-current="C10"] .r7-muted{font-size:12px!important}
     holder.innerHTML = html;
     const main = holder.firstElementChild;
     if (!main) return html;
-    wrapSection(main.querySelector('#insumos'),'¿Qué café e insumos puedo pedir?','insumos');
-    wrapSection(main.querySelector('#maquinas'),'¿Qué máquina me prestan en comodato?','maquinas');
     wrapSection(main.querySelector('#servicios'),'¿Qué acompañamiento puedo sumar?','servicios');
     return holder.innerHTML;
   };
@@ -21917,7 +21946,7 @@ body[data-current="C10"] .r7-muted{font-size:12px!important}
       const fold = document.createElement('details');
       fold.className = 'r7-fold r7-product-fold';
       fold.dataset.r7Fold = 'catalogo-productos';
-      fold.open = Boolean(C.ui.r7CatalogoAbierto);
+      fold.open = C.ui.r7CatalogoAbierto !== false;
       const summary = document.createElement('summary');
       summary.innerHTML = '<span class="r7-summary-heading" role="heading" aria-level="2">¿Qué productos puedo agregar a mi cotización?</span>';
       const oldHeading = productList.querySelector('h2');
@@ -25289,8 +25318,9 @@ body[data-current="C09"] #m4-main{padding-bottom:24px!important}
   }, true);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && overlayEl && !overlayEl.hidden) closeMail(); });
 })();
-</script><link rel="stylesheet" href="recursos/marca/piloto-premium.css?v=20261203fuentes"><link rel="stylesheet" href="recursos/marca/componentes.css?v=20261203fuentes"><link rel="stylesheet" href="recursos/marca/recorrido.css?v=20261203recorrido">
-<script src="recursos/marca/recorrido.js?v=20261203recorrido" defer></script>
+</script><link rel="stylesheet" href="recursos/marca/piloto-premium.css?v=20261203fuentes"><link rel="stylesheet" href="recursos/marca/componentes.css?v=20261203conversacion"><link rel="stylesheet" href="recursos/marca/recorrido.css?v=20261203conversacion">
+<script src="recursos/calculadora-contexto.js?v=20261203conversacion" defer></script>
+<script src="recursos/marca/recorrido.js?v=20261203conversacion" defer></script>
 <script>
 (() => {
   const app = document.getElementById('app');
@@ -25306,13 +25336,13 @@ body[data-current="C09"] #m4-main{padding-bottom:24px!important}
 (() => {
   let requested = false;
   function loadCrm() {
-    if (requested || !/^#R(?:0\d|1[0-7])(?:\?|$)/.test(location.hash)) return;
+    if (requested || !/^#R(?:0\d|1\d)(?:\?|$)/.test(location.hash)) return;
     requested = true;
     const style = document.createElement('link');
     style.rel = 'stylesheet';
-    style.href = 'crm/crm-v2.css?v=20261203fuentes';
+    style.href = 'crm/crm-v2.css?v=20261203conversacion';
     const script = document.createElement('script');
-    script.src = 'crm/crm-v2.js?v=20261203recorrido';
+    script.src = 'crm/crm-v2.js?v=20261203conversacion';
     document.head.append(style, script);
   }
   window.addEventListener('hashchange', loadCrm);
@@ -25320,8 +25350,9 @@ body[data-current="C09"] #m4-main{padding-bottom:24px!important}
 })();
 </script>
 <link rel="stylesheet" href="recursos/agente/agente.css">
-<script src="recursos/agente/agente-motor.js"></script>
-<script src="recursos/agente/agente-cliente.js?v=20261203fuentes"></script>
+<script src="recursos/portal/casos.js?v=20261203conversacion"></script>
+<script src="recursos/agente/agente-motor.js?v=20261203conversacion"></script>
+<script src="recursos/agente/agente-cliente.js?v=20261203conversacion"></script>
 <script>
 (() => {
   const app = document.getElementById('app');
@@ -25377,8 +25408,8 @@ body[data-current="C09"] #m4-main{padding-bottom:24px!important}
   update();
 })();
 </script>
-<script src="crm/crm-carga.js?v=20261202flujos"></script>
-<script>(function(){var P=/^#C0[456]$|^#C09$/,L=0,T={C01:['Empresas →','empresas'],C08:['Armar mi solución','armar'],C10:['Continuar con mi negocio →','datos'],C11:['Continuar a packs y productos','packs']};function ld(){if(L)return;L=1;var l=document.createElement('link');l.rel='stylesheet';l.href='recursos/compra/compra.css?v=20261202flujos';document.head.appendChild(l);var j=document.createElement('script');j.src='recursos/compra/compra.js?v=20261203recorrido';j.onload=function(){window.MarleyApp&&MarleyApp.render&&MarleyApp.render()};document.body.appendChild(j)}function pend(r){var x=document.querySelector('.cta-pendiente'),st=window.M4&&M4.get(),on=r==='C02'&&st&&st.compra&&st.compra.pendiente&&st.proposal&&st.proposal.status!=='aceptada';if(!on){if(x)x.remove();return}if(x)return;var m=document.querySelector('#app main');if(!m)return;var d=document.createElement('div');d.className='cta-pendiente';d.style.cssText='margin:24px auto 0;padding:16px clamp(20px,3vw,32px);max-width:820px;display:grid;gap:10px;border:2px solid #161616';d.innerHTML='<p style="margin:0;font-weight:700">Tienes una propuesta pendiente: tu pack de inicio te espera.</p><a class="m5-btn r3-main" href="#C05" data-go="C05" data-cierra-tarea="T4" data-evt="retomar-propuesta" style="justify-self:start">Retomar mi propuesta</a>';m.insertBefore(d,m.firstChild)}function pl(){if(!/^(#C02)?$/.test(location.hash||''))return;var p=document.querySelector('.r3-c02-product-pair');if(!p)return;[['insumos','¿Qué café e insumos puedo pedir?'],['maquinas','¿Qué máquina me prestan en comodato?']].forEach(function(x){var e=p.querySelector('#'+x[0]);if(!e||e.parentNode.tagName==='DETAILS')return;var d=document.createElement('details');d.className='r7-fold r7-c02-fold';d.setAttribute('data-r7-fold',x[0]);var h=document.createElement('summary');h.innerHTML='<span class="r7-summary-heading" role="heading" aria-level="2">'+x[1]+'</span>';e.parentNode.insertBefore(d,e);d.appendChild(h);d.appendChild(e)})}function cta(){pl();var r=(location.hash||'#C01').slice(1).split('?')[0],ex=document.querySelector('.cta-cierre');pend(r);if(!T[r]){if(ex)ex.remove();return}if(ex&&ex.getAttribute('data-r')===r)return;if(ex)ex.remove();var m=document.querySelector('#app main');if(!m)return;var b=[].slice.call(document.querySelectorAll('#app a,#app button')).find(function(e){return e.textContent.indexOf(T[r][0])>=0&&e.getClientRects().length>0});if(!b)return;b.setAttribute('data-cta-principal',T[r][1]);var w=document.createElement('div');w.className='cta-cierre';w.setAttribute('data-r',r);w.style.cssText='margin:40px auto;padding:0 clamp(20px,3vw,32px);max-width:820px';var c=b.cloneNode(true);c.removeAttribute('id');w.appendChild(c);m.appendChild(w)}function ck(){if(P.test(location.hash))ld();cta()}addEventListener('hashchange',ck);document.addEventListener('r3:listo',pl);addEventListener('load',pl);new MutationObserver(cta).observe(document.body,{childList:true,subtree:true});ck()})();</script>
+<script src="crm/crm-carga.js?v=20261203conversacion"></script>
+<script>(function(){var P=/^#C0[456]$|^#C09$/,L=0,T={C01:['Empresas →','empresas'],C08:['Armar mi solución','armar'],C10:['Continuar con mi negocio →','datos'],C11:['Continuar a packs y productos','packs']};function ld(){if(L)return;L=1;var l=document.createElement('link');l.rel='stylesheet';l.href='recursos/compra/compra.css?v=20261203conversacion';document.head.appendChild(l);var j=document.createElement('script');j.src='recursos/compra/compra.js?v=20261203conversacion';j.onload=function(){window.MarleyApp&&MarleyApp.render&&MarleyApp.render()};document.body.appendChild(j)}function pend(r){var x=document.querySelector('.cta-pendiente'),st=window.M4&&M4.get(),on=r==='C02'&&st&&st.compra&&st.compra.pendiente&&st.proposal&&st.proposal.status!=='aceptada';if(!on){if(x)x.remove();return}if(x)return;var m=document.querySelector('#app main');if(!m)return;var d=document.createElement('div');d.className='cta-pendiente';d.style.cssText='margin:24px auto 0;padding:16px clamp(20px,3vw,32px);max-width:820px;display:grid;gap:10px;border:2px solid #161616';d.innerHTML='<p style="margin:0;font-weight:700">Tienes una propuesta pendiente: tu pack de inicio te espera.</p><a class="m5-btn r3-main" href="#C05" data-go="C05" data-cierra-tarea="T4" data-evt="retomar-propuesta" style="justify-self:start">Retomar mi propuesta</a>';m.insertBefore(d,m.firstChild)}function pl(){if(!/^(#C02)?$/.test(location.hash||''))return;var p=document.querySelector('.r3-c02-product-pair');if(!p)return;[['insumos','¿Qué café e insumos puedo pedir?'],['maquinas','¿Qué máquina me prestan en comodato?']].forEach(function(x){var e=p.querySelector('#'+x[0]);if(!e||e.parentNode.tagName==='DETAILS')return;var d=document.createElement('details');d.className='r7-fold r7-c02-fold';d.setAttribute('data-r7-fold',x[0]);var h=document.createElement('summary');h.innerHTML='<span class="r7-summary-heading" role="heading" aria-level="2">'+x[1]+'</span>';e.parentNode.insertBefore(d,e);d.appendChild(h);d.appendChild(e)})}function cta(){pl();var r=(location.hash||'#C01').slice(1).split('?')[0],ex=document.querySelector('.cta-cierre');pend(r);if(!T[r]){if(ex)ex.remove();return}if(ex&&ex.getAttribute('data-r')===r)return;if(ex)ex.remove();var m=document.querySelector('#app main');if(!m)return;var b=[].slice.call(document.querySelectorAll('#app a,#app button')).find(function(e){return e.textContent.indexOf(T[r][0])>=0&&e.getClientRects().length>0});if(!b)return;b.setAttribute('data-cta-principal',T[r][1]);var w=document.createElement('div');w.className='cta-cierre';w.setAttribute('data-r',r);w.style.cssText='margin:40px auto;padding:0 clamp(20px,3vw,32px);max-width:820px';var c=b.cloneNode(true);c.removeAttribute('id');w.appendChild(c);m.appendChild(w)}function ck(){if(P.test(location.hash))ld();cta()}addEventListener('hashchange',ck);document.addEventListener('r3:listo',pl);addEventListener('load',pl);new MutationObserver(cta).observe(document.body,{childList:true,subtree:true});ck()})();</script>
 <style id="ds5-c04-reserva">@media (max-width:767px){body[data-current="C04"] #app{padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}body[data-current="C04"] #app :is(button,input,select,textarea,a){scroll-margin-bottom:84px}}</style>
 <script src="recursos/vida/cargar-vida.js?v=20261203fuentes" defer></script>
 </body></html>

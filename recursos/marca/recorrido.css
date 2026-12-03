@@ -1,3 +1,5 @@
+@import url("guia-express.css?v=20261203guia");
+
 /* Ritmo y acciones del recorrido de Marley Empresas. */
 body:is([data-current^="C"],[data-current^="R"]) :is(#app,#crm-v2-root)
 :is(.mc-btn,.mp-btn,.m5-btn,.crm2-btn,.mc-calculadora-hero,[data-r4-next]) {
@@ -46,11 +48,11 @@ body[data-current="C02"] #app .m5 .m5-top { position: relative !important; z-ind
 @media (min-width: 900px) and (max-width: 1100px) {
   #app .m5-top .ux-mobile-nav nav { inset-inline-start: 0; inset-inline-end: auto; min-width: 254px; }
 }
-#app :is(#condiciones,#negocios,#servicios) { scroll-margin-top: 116px; }
+#app :is(#condiciones,#negocios,#insumos,#maquinas,#servicios) { scroll-margin-top: 116px; }
 #app #condiciones .r5-strip-title:focus-visible { outline: 2px solid var(--mc-ink); outline-offset: 4px; }
 
 #app .mc-proceso { display: grid; gap: 12px; color: var(--mc-ink); }
-#app :is(.mc-proceso [hidden],.mc-compara-controles[hidden]) { display: none !important; }
+#app :is(.mc-proceso [hidden],.mc-proceso-controles[hidden]) { display: none !important; }
 #app .mc-proceso-escenario { display: grid; gap: 8px; }
 #app .mc-proceso[data-mc-listo] .mc-proceso-escenario { min-height: 162px; }
 #app .mc-proceso-ficha {
@@ -152,4 +154,155 @@ body[data-current="C02"] #app .m5 .m5-top { position: relative !important; z-ind
   body:is([data-current^="C"],[data-current^="R"]) :is(#app,#crm-v2-root) :is(.mc-btn,.mp-btn,.crm2-btn):active {
     transform: translateY(1px);
   }
+}
+
+/* Las fichas avanzan con el scroll nativo. El menú acompaña al costado solo cuando hay espacio. */
+#app .mc-proceso { grid-template-columns: minmax(0,1fr); align-items: start; margin-block: 18px 28px; }
+#app .mc-proceso-nav { display: grid; gap: 10px; }
+#app .mc-proceso-escenario { min-width: 0; gap: 16px; }
+#app .mc-proceso-ficha {
+  display: grid;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid #d6d6d6;
+  border-radius: 14px;
+  background: #fff;
+  scroll-margin-top: max(125px,34vh);
+}
+#app .mc-proceso-ficha.is-current { border-color: #171717; }
+#app .mc-proceso-texto { display: grid; gap: 9px; min-width: 0; }
+#app .mc-proceso-texto > :is(h3,p) { margin: 0; }
+#app .mc-proceso-texto > h3 { font-size: clamp(24px,3vw,42px); line-height: 1.01; }
+#app .mc-proceso-numero { font-size: 13px; }
+#app .mc-proceso-precio { font-size: clamp(22px,3vw,32px); white-space: nowrap; }
+#app .mc-proceso-ficha img { display: block; width: 100%; aspect-ratio: 16/10; border-radius: 8px; object-fit: cover; }
+#app .mc-proceso-ficha:first-child img { object-fit: contain; background: #f2f2f2; }
+#app .mc-proceso-controles button[aria-disabled="true"] { opacity: .48; cursor: default; }
+#app #negocios { margin-block: 28px 12px; }
+#app .mc-compare-head > h2 { margin: 0; }
+body[data-current="C02"] #app .cmp-home-maquina img { height: auto; aspect-ratio: 8/5; object-fit: contain; background: #f4f4f4; }
+#app .cmp-home-maquina [data-mc-machine-open] { align-self: end; justify-self: start; min-height: 44px; width: fit-content; }
+
+#app .mc-pack-showcase {
+  width: calc(100% - clamp(32px,8vw,104px));
+  max-width: 1320px;
+  margin: 42px auto;
+  padding-block: 26px;
+  border-block: 1px solid #d6d6d6;
+}
+.mc-pack-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px; }
+#app .mc-conversacion-entrada {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px 28px;
+  align-items: center;
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid #d9cdb3;
+  border-left: 4px solid #edc225;
+  border-radius: 10px;
+  background: #fff9ee;
+  color: #191614;
+}
+#app .mc-conversacion-entrada h3 { margin: 0 0 6px; font-size: clamp(22px, 2.2vw, 31px); line-height: 1.08; }
+#app .mc-conversacion-entrada p { margin: 0; color: #483f35; max-width: 55ch; }
+#app .mc-conversacion-entrada button { min-height: 46px; justify-self: start; }
+#app .mc-pack-header :is(h2,p) { margin: 0; }
+#app #insumos .mc-pack-header h2 { font-size: clamp(32px,4.5vw,62px) !important; line-height: 1; }
+#app .mc-pack-header p { margin-top: 8px; }
+#app .mc-pack-controles { margin-top: 14px; }
+#app .cmp-deck-controls { margin-block: 10px 12px; }
+.mc-pack-lista {
+  --mc-producto-ancho: calc((100% - 54px) / 4);
+  display: flex;
+  gap: 18px;
+  padding-block: 12px 8px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-inline: contain;
+}
+.mc-pack-line { display: grid; grid-template-rows: auto auto auto auto 1fr; flex: 0 0 var(--mc-producto-ancho); gap: 6px; min-width: 0; scroll-snap-align: start; overflow-wrap: anywhere; }
+.mc-pack-line > strong { grid-row: 4; }
+.mc-pack-line > small { grid-row: 5; }
+.mc-pack-photo { background: #f5f5f3; border-radius: 10px; overflow: clip; }
+.mc-pack-photo img { display: block; width: 100%; height: auto; aspect-ratio: 5/4; object-fit: contain; padding: 12px; }
+#app .mc-pack-line :is(h3,p) { margin: 0; }
+#app #insumos .mc-pack-line h3 { font-size: clamp(20px,2vw,27px) !important; line-height: 1.05; }
+.mc-pack-line strong, .mc-pack-totales strong { font-size: clamp(19px,2.4vw,29px); font-weight: 700 !important; font-synthesis: weight; }
+.mc-pack-line small { color: #4f4f4f; }
+.mc-pack-totales { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-top: 18px; }
+#app .mc-pack-totales p { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; margin: 0; padding: 12px; border: 1px solid #d9d9d9; border-radius: 8px; }
+#app .mc-pack-totales p:last-child { background: #fff3c8; border-color: #171717; }
+
+#app dialog.mc-maquina-detalle {
+  position: fixed !important;
+  inset: 20px auto auto max(20px, calc((100vw - 1080px) / 2)) !important;
+  margin: 0 !important;
+  width: min(1080px,calc(100% - 40px)) !important;
+  min-width: 0;
+  height: max-content;
+  max-height: calc(100dvh - 40px);
+  padding: 0;
+  border: 1px solid #171717;
+  border-radius: 16px;
+  color: #171717;
+  background: #fff;
+  overscroll-behavior: contain;
+}
+.mc-maquina-detalle::backdrop { background: rgb(0 0 0 / .66); }
+body:has(.mc-maquina-detalle[open]) { overflow: hidden; }
+.mc-maquina-marco { display: grid; gap: 16px; padding: clamp(16px,3vw,32px); }
+.mc-maquina-marco > :is(header,footer) { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 12px; }
+#app .mc-maquina-marco > header :is(h2,p) { margin: 0; }
+#app .mc-maquina-detalle #mc-maquina-titulo { font-size: clamp(38px,6vw,67px) !important; line-height: .97; }
+.mc-maquina-columnas { display: grid; grid-template-columns: minmax(0,.92fr) minmax(0,1.08fr); gap: 20px; }
+.mc-maquina-resumen, .mc-maquina-ambiente, .mc-maquina-descripcion { display: grid; align-content: start; gap: 10px; min-width: 0; }
+#app .mc-maquina-resumen :is(figure,p,dl,dd), #app .mc-maquina-ambiente :is(h3,p) { margin: 0; }
+#app .mc-maquina-ambiente h3 { font-size: clamp(24px,3vw,39px); line-height: 1; }
+.mc-maquina-resumen figure { background: #f2f2f2; border-radius: 10px; }
+.mc-maquina-resumen figure img { display: block; width: 100%; height: auto; max-height: 380px; aspect-ratio: 4/3; object-fit: contain; }
+.mc-maquina-resumen dl { display: grid; gap: 6px; padding: 12px; border: 1px solid #dedede; border-radius: 8px; }
+.mc-maquina-resumen dl > div { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.4fr); gap: 8px; }
+.mc-maquina-resumen dt { font-weight: 700 !important; font-synthesis: weight; }
+.mc-maquina-negocios { display: flex; flex-wrap: wrap; gap: 6px; }
+.mc-maquina-detalle button, .mc-motion-choice { min-height: 44px; padding: 8px 12px; border: 1px solid #aaa; border-radius: 8px; color: #171717; background: #fff; font: inherit; cursor: pointer; }
+.mc-motion-choice[hidden] { display: none !important; }
+.mc-maquina-detalle button[aria-pressed="true"], .mc-motion-choice[aria-pressed="true"] { background: #fff3c8; border: 2px solid #171717; padding: 7px 11px; }
+.mc-maquina-detalle button:focus-visible, .mc-motion-choice:focus-visible, .mc-pack-lista:focus-visible { outline: 2px solid #171717; outline-offset: 2px; }
+.mc-maquina-pantalla { display: grid; gap: 8px; min-width: 0; }
+#app .mc-maquina-pantalla :is(.m5-film, .m5-film picture, .m5-film video, .m5-film img, .mc-maquina-pantalla > img) { width: 100%; height: auto; aspect-ratio: 16/9; object-fit: contain; }
+#app .mc-maquina-pantalla .m5-film { position: relative; overflow: clip; border-radius: 10px; background: #171717; }
+#app .mc-maquina-pantalla .m5-film picture { position: absolute; inset: 0; display: block; }
+#app .mc-maquina-pantalla .m5-film .m5-film-poster { position: static; display: block; opacity: 1; }
+#app .mc-maquina-pantalla .m5-film video { position: absolute; inset: 0; }
+.mc-maquina-contexto { font-size: 13px; color: #4d4d4d; }
+#app .mc-home-recursos > .mc-motion-choice { justify-self: start; width: max-content; }
+
+@media (min-width: 1024px) {
+  #app .mc-proceso[data-mc-listo] { grid-template-columns: minmax(188px,.66fr) minmax(0,2.34fr); gap: 22px; }
+  #app .mc-proceso-nav { position: sticky; top: 118px; }
+  #app .mc-proceso-ficha { grid-template-columns: minmax(0,1fr) minmax(0,1.2fr); padding: 20px; min-height: 225px; }
+  #app #mc-paso-carga img { grid-column: 1; grid-row: 1; }
+  #app #mc-paso-carga .mc-proceso-texto { grid-column: 2; }
+}
+@media (max-width: 1023px) {
+  #app .mc-proceso[data-mc-listo] { grid-template-columns: minmax(0,1fr); }
+  #app .mc-proceso-nav .mc-proceso-controles { grid-column: 1; }
+  .mc-pack-lista { --mc-producto-ancho: calc((100% - 24px) / 3); gap: 12px; }
+}
+@media (max-width: 640px) {
+  #app .mc-proceso-ficha { padding: 14px; scroll-margin-top: max(120px,32vh); }
+  #app .mc-proceso-texto { grid-row: 1; }
+  #app .mc-proceso-ficha img { aspect-ratio: 4/3; }
+  #app .mc-proceso-ficha:not(.is-current) { border-color: #dedede; }
+  #app .mc-pack-showcase { width: calc(100% - 32px); margin-block: 32px; }
+  #app .mc-conversacion-entrada { grid-template-columns: minmax(0,1fr); }
+  .mc-pack-lista { --mc-producto-ancho: 100%; }
+  .mc-pack-totales { grid-template-columns: minmax(0,1fr); }
+  #app dialog.mc-maquina-detalle { inset: 8px auto auto 8px !important; width: calc(100% - 16px) !important; max-height: calc(100dvh - 16px); }
+  .mc-maquina-columnas { grid-template-columns: minmax(0,1fr); }
+  .mc-maquina-resumen { display: contents; }
+  .mc-maquina-ambiente { grid-row: 2; }
+  .mc-maquina-resumen figure img { max-height: 300px; }
+  .mc-maquina-marco > header { position: sticky; top: -16px; z-index: 1; background: #fff; padding-block: 8px; }
+  .mc-maquina-marco > footer { justify-content: start; }
 }

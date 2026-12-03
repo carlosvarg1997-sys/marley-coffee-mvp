@@ -42,7 +42,7 @@
 .cmp-form { display: grid; gap: 14px; padding: 20px; border: 2px solid #161616; }
 .cmp-form label { display: grid; gap: 6px; font-size: 14px; font-weight: 700; }
 .cmp-form :is(input:not([type="checkbox"]), select) { box-sizing: border-box; min-width: 0; min-height: 44px; padding: 10px 12px; font: inherit; font-size: 16px; font-weight: 400; border: 2px solid #161616; }
-.cmp-form .cmp-error:empty { margin: 0; }
+.cmp-form .cmp-error:empty { display: none; }
 .cmp-form .cmp-acciones { margin: 0; }
 .cmp-form .cmp-check { display: flex; align-items: flex-start; gap: 10px; font-weight: 400; }
 .cmp-form .cmp-check input { width: 22px; height: 22px; margin: 2px 0 0; }

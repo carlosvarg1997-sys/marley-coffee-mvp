@@ -1,3 +1,5 @@
+@import url("guia-express.css?v=20261203guia");
+
 .taza {
   --taza-ink: var(--nm-tinta);
   --taza-accent: var(--nm-oro);
@@ -10,6 +12,7 @@
   font: 16px/1.45 var(--mc-copy);
   font-synthesis: none;
 }
+.taza-inputs > .mc-guia-express { margin: 10px 0 16px; }
 .taza *,
 .taza *::before,
 .taza *::after { box-sizing: border-box; }

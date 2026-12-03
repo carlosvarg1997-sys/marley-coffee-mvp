@@ -633,6 +633,8 @@ body.crm-v2-active .m7o-bar { display: none !important; }
 }
 #crm-v2-root .crm2-qtool .crm2-icon { width: 16px; height: 16px; color: var(--crm2-role-accent); }
 #crm-v2-root .crm2-qtool:hover { border-color: var(--crm2-role-accent); }
+#crm-v2-root .crm2-qitem[data-crm-consulta] > .crm2-fold { grid-column: 1 / -1; margin: 4px 0 8px; }
+#crm-v2-root .crm2-qitem[data-crm-consulta] > a.crm2-qtool { justify-self: start; white-space: normal; text-decoration: none; }
 #crm-v2-root .crm2-qtool:focus-visible { outline: 3px solid var(--crm2-role-accent); outline-offset: 2px; }
 
 /* Etiquetas de estado: superficie blanca o gris, color del rol en la barra, y texto o ícono además del color. */

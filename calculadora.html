@@ -9,8 +9,9 @@
   <title>Tu taza, tus números | Marley Coffee Empresas</title>
   <link rel="icon" href="recursos/marca/logo.webp" type="image/webp">
   <link rel="stylesheet" href="captacion/marca/negro-marley.css?v=20261203fuentes">
-  <link rel="stylesheet" href="recursos/marca/calculadora.css?v=20261203fuentes">
-  <script src="recursos/calculadora.js?v=20261202flujos" defer></script>
+  <link rel="stylesheet" href="recursos/marca/calculadora.css?v=20261203guia">
+  <script src="recursos/calculadora-contexto.js?v=20261203conversacion" defer></script>
+  <script src="recursos/calculadora.js?v=20261203conversacion" defer></script>
 </head>
 <body class="taza">
   <header class="taza-bar">
@@ -33,6 +34,17 @@
     <div class="taza-workspace">
       <section class="taza-inputs" aria-labelledby="datos-titulo">
         <h2 id="datos-titulo">¿Qué quieres calcular?</h2>
+        <details class="mc-guia-express" id="guia-calculadora">
+          <summary>Cómo usar la calculadora</summary>
+          <div class="mc-guia-contenido">
+            <ol>
+              <li><strong>Elige el cálculo.</strong> Consumo estima el café del mes. Resultado por venta estima cuánto queda por taza después de los costos que ingreses.</li>
+              <li><strong>Completa tus datos.</strong> <span data-taza-guia="consumo">Usa las tazas por día o calcula por persona. Revisa los días de servicio, la dosis y el formato de la bolsa.</span><span data-taza-guia="venta" hidden>Agrega el precio de venta y los costos por taza, como vaso y tapa. Usa valores netos, sin IVA.</span></li>
+              <li><strong>Interpreta el resultado.</strong> <span data-taza-guia="consumo">Usa los kilos como referencia. Si vas a reponer, descuenta el café que ya tienes antes de decidir cuántas bolsas pedir.</span><span data-taza-guia="venta" hidden>El saldo por taza depende de los costos que ingreses. Revisa mano de obra, mermas y otros costos antes de usarlo para fijar precios.</span></li>
+            </ol>
+            <button class="taza-example mc-guia-enlace" type="button" id="ejemplo-guia">Cargar un ejemplo</button>
+          </div>
+        </details>
         <fieldset class="taza-switch">
           <legend class="taza-sr">Selecciona un cálculo</legend>
           <label><input type="radio" name="modo" value="consumo" checked><span>Consumo de café</span></label>
