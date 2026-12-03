@@ -7,7 +7,7 @@
   color: var(--taza-ink);
   background: #fff;
   color-scheme: light;
-  font: 16px/1.45 system-ui, sans-serif;
+  font: 16px/1.45 var(--mc-copy);
   font-synthesis: none;
 }
 .taza *,
@@ -56,7 +56,7 @@
   padding-block: clamp(24px, 4vw, 50px) 28px;
 }
 .taza-intro h1 {
-  font-family: 'Festivo', system-ui, sans-serif;
+  font-family: var(--mc-title);
   font-weight: 500;
   font-size: clamp(38px, 5.7vw, 76px);
   line-height: 1.02;
@@ -120,7 +120,7 @@
   border-radius: 8px;
   background: white;
   color: var(--taza-ink);
-  font: 400 16px/1.25 system-ui, sans-serif;
+  font: 400 16px/1.25 var(--mc-copy);
 }
 .taza-field [aria-invalid="true"] { border: 2px solid #a22225; }
 .taza-supuestos { margin-top: 12px; border-block: 1px solid var(--taza-edge); }
@@ -138,7 +138,7 @@
 .taza-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 16px; }
 .taza-btn, .taza-example {
   min-height: 46px;
-  font: 650 15px/1.2 system-ui, sans-serif;
+  font: 650 15px/1.2 var(--mc-copy);
   cursor: pointer;
 }
 .taza-btn {

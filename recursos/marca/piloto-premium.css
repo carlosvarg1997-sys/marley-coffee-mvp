@@ -1,7 +1,7 @@
 /* Marley Empresas · última hoja del portal. Espacios, lectura y estados sobre la composición publicada. */
 body[data-current^="C"] {
-  --pilot-title: "Festivo", "Pressura", Arial, sans-serif;
-  --pilot-copy: "Pressura", Arial, sans-serif;
+  --pilot-title: var(--mc-title);
+  --pilot-copy: var(--mc-copy);
   --pilot-line: #dedede;
   --pilot-ink: #171717;
   --pilot-green: #355221;

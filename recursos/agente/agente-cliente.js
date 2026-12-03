@@ -21,7 +21,7 @@
       hoja = new Promise(function (ok, mal) {
         var l = document.createElement("link");
         l.rel = "stylesheet";
-        l.href = "recursos/agente/agente-hoja.css";
+        l.href = "recursos/agente/agente-hoja.css?v=20261203fuentes";
         l.onload = ok;
         l.onerror = function () { hoja = null; mal(new Error("No se pudo cargar la hoja del chat.")); };
         document.head.appendChild(l);

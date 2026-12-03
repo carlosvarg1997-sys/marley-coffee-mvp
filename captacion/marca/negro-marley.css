@@ -1,3 +1,4 @@
+@import url("../../recursos/marca/tipografia.css?v=20261203fuentes");
 /* ==========================================================================
    NEGRO MARLEY · sistema de marca de Marley Coffee Empresas
    Prototipo académico (TMA1103). Tipografías oficiales de la marca, servidas
@@ -5,8 +6,8 @@
    El amarillo es solo para la acción principal y las cifras clave.
    ========================================================================== */
 
-@font-face{font-family:"Festivo";src:url(https://coffeemarleycl.vtexassets.com/assets/vtex/assets-builder/coffeemarleycl.a21/2.0.3/Festivo/Festivo___482a8574c9946a734d1fb5e58c3b78d7.ttf) format("truetype");font-weight:500;font-display:swap}
-@font-face{font-family:"Pressura";src:url(https://coffeemarleycl.vtexassets.com/assets/vtex/assets-builder/coffeemarleycl.a21/2.0.3/Pressura/GT-Pressura___226f58ab113a6d821def90a7d6dc2427.ttf) format("truetype");font-weight:500;font-display:swap}
+
+
 
 :root{
   color-scheme:dark;
@@ -35,9 +36,9 @@
   --nm-tinta-2:#4A4A4A;
   --nm-linea-clara:#E2E2E2;
   /* Tipografía */
-  --nm-display:"Festivo","MC Festivo","Arial Narrow",Impact,sans-serif;
-  --nm-label:"Pressura","MC Pressura",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
-  --nm-text:"Pressura","MC Pressura",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --nm-display:var(--mc-title);
+  --nm-label:var(--mc-copy);
+  --nm-text:var(--mc-copy);
   --nm-h1:clamp(2.6rem,6.6vw + .7rem,5.9rem);
   --nm-h2:clamp(2rem,3.4vw + .9rem,3.6rem);
   --nm-h3:clamp(1.25rem,.9vw + 1.05rem,1.6rem);

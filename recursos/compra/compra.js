@@ -256,7 +256,7 @@
   function montarPortal() {
     var host = document.getElementById('portal-host');
     if (!host || host.getAttribute('data-montado')) return;
-    cargarCss('recursos/portal/portal.css?v=20261126ultima');
+    cargarCss('recursos/portal/portal.css?v=20261203fuentes');
     if (window.MarleyPortal) { renderPortal(host); return; }
     if (!portalCarga) portalCarga = new Promise(function (resolve, reject) {
       var sc = document.createElement('script'); sc.src = 'recursos/portal/portal.js?v=20261202flujos';

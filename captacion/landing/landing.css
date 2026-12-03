@@ -1,4 +1,4 @@
-﻿@import url("../../recursos/marca/tipografia.css?v=20261126ultima");
+﻿@import url("../../recursos/marca/tipografia.css?v=20261203fuentes");
 /* ==========================================================================
    Landing por comprador Â· Marley Coffee Empresas
    Una sola decisiÃ³n: sin menÃº, sin enlaces de salida, un CTA repetido.
@@ -910,8 +910,8 @@ html body .nm-seccion{padding-block:24px!important}
 }
 
 .nm {
-  --nm-text: Fabriga, Arial, sans-serif;
-  --nm-display: Festivo, Impact, sans-serif;
+  --nm-text: var(--mc-copy);
+  --nm-display: var(--mc-title);
   --nm-hueso: #fff;
   --nm-humo: #ccc;
   --nm-ceniza: #aaa;

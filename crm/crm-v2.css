@@ -12,7 +12,7 @@
   --space-3: 24px;
   --space-4: 40px;
   --space-5: 64px;
-  --crm2-display: "Festivo", "Pressura", Arial, sans-serif;
+  --crm2-display: var(--mc-title);
   --crm2-font: var(--mc-copy, Fabriga, Arial, sans-serif);
 }
 

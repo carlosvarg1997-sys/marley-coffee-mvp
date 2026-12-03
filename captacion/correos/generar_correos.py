@@ -470,12 +470,12 @@ def render_facts(item: dict[str, str]) -> str:
     for label, value in VISUALS[item["id"]]["facts"]:
         rows.append(
             f'''<tr>
-  <td width="43%" valign="top" class="email-facts-label" style="width:43%;padding:11px 8px 11px 0;border-bottom:1px dotted #9A9A9A;color:#4A4A4A;font-family:Pressura,'Trebuchet MS',Arial,sans-serif;font-size:10px;line-height:1.45;letter-spacing:.07em;text-transform:uppercase;overflow-wrap:anywhere;">{escape(label)}</td>
-  <td width="57%" align="right" valign="top" class="email-facts-value" style="width:57%;padding:11px 0;border-bottom:1px dotted #9A9A9A;color:#171717;font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:600;line-height:1.45;overflow-wrap:anywhere;">{escape(value)}</td>
+  <td width="43%" valign="top" class="email-facts-label" style="width:43%;padding:11px 8px 11px 0;border-bottom:1px dotted #9A9A9A;color:#4A4A4A;font-family:Fabriga,Arial,sans-serif;font-size:10px;line-height:1.45;letter-spacing:.07em;text-transform:uppercase;overflow-wrap:anywhere;">{escape(label)}</td>
+  <td width="57%" align="right" valign="top" class="email-facts-value" style="width:57%;padding:11px 0;border-bottom:1px dotted #9A9A9A;color:#171717;font-family:Fabriga,Arial,sans-serif;font-size:13px;font-weight:600;line-height:1.45;overflow-wrap:anywhere;">{escape(value)}</td>
 </tr>'''
         )
     return f'''<table role="presentation" class="email-facts" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;table-layout:fixed;">
-  <tr><td colspan="2" style="padding:20px 0 7px;border-top:1px solid #D8D8D8;color:#4A4A4A;font-family:Pressura,'Trebuchet MS',Arial,sans-serif;font-size:11px;line-height:1.4;letter-spacing:.16em;text-transform:uppercase;">Cuentas claras</td></tr>
+  <tr><td colspan="2" style="padding:20px 0 7px;border-top:1px solid #D8D8D8;color:#4A4A4A;font-family:Fabriga,Arial,sans-serif;font-size:11px;line-height:1.4;letter-spacing:.16em;text-transform:uppercase;">Cuentas claras</td></tr>
   {''.join(rows)}
 </table>'''
 
@@ -500,7 +500,7 @@ def render_hero(visual: dict[str, str]) -> str:
 def render_email(item: dict[str, str], template: str) -> str:
     visual = VISUALS[item["id"]]
     paragraphs = "\n".join(
-        f'<p style="margin:0 0 17px;color:#292929;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;overflow-wrap:anywhere;">{escape(text)}</p>'
+        f'<p style="margin:0 0 17px;color:#292929;font-family:Fabriga,Arial,sans-serif;font-size:16px;line-height:1.55;overflow-wrap:anywhere;">{escape(text)}</p>'
         for text in item["body"]
     )
     if item["unsubscribe"]:
@@ -641,27 +641,27 @@ def build_ficha_page() -> str:
   <meta name="robots" content="noindex,nofollow">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230B0B0C'/%3E%3Cpath fill='%23F3C900' d='M12 16h40v32H12z'/%3E%3C/svg%3E">
   <title>Fichas de correo · Marley Coffee Empresas</title>
-  <link rel="stylesheet" href="../marca/negro-marley.css">
+  <link rel="stylesheet" href="../marca/negro-marley.css?v=20261203fuentes">
   <style>
     .fichas{{padding:26px 0 56px}}
     .fichas__header{{display:flex;align-items:center;gap:16px;margin-bottom:22px}}
     .fichas__header img{{width:64px;height:64px;object-fit:contain}}
-    .fichas__header p{{margin:0 0 6px;color:var(--nm-oro);font:500 .8rem/1.3 Pressura,'Trebuchet MS',Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase}}
-    .fichas__header h1{{margin:0;color:#FFFFFF;font-family:Festivo,'Arial Narrow','Helvetica Neue',Arial,sans-serif;font-size:48px;font-stretch:condensed;font-weight:700;line-height:.95;text-transform:uppercase;overflow-wrap:anywhere}}
+    .fichas__header p{{margin:0 0 6px;color:var(--nm-oro);font:500 .8rem/1.3 Fabriga,Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase}}
+    .fichas__header h1{{margin:0;color:#FFFFFF;font-family:Festivo,Impact,sans-serif;font-size:48px;font-stretch:condensed;font-weight:700;line-height:.95;text-transform:uppercase;overflow-wrap:anywhere}}
     .fichas__notice{{margin:0 0 20px;padding:14px 16px;border-left:4px solid #F3C900;background:#FFFFFF;color:#171717;line-height:1.5}}
     .ficha-list{{display:grid;gap:18px}}
     .ficha-card{{scroll-margin-top:16px;padding:24px;background:#FFFFFF;color:#171717;border:1px solid #E2E2E2;border-radius:8px;overflow-wrap:anywhere}}
-    .ficha-card__head p{{margin:0 0 8px;color:#4A4A4A;font:500 .78rem/1.3 Pressura,'Trebuchet MS',Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase}}
-    .ficha-card h2{{margin:0 0 18px;color:#171717;font:500 1.6rem/1.1 Festivo,'Arial Narrow',Impact,sans-serif;text-transform:uppercase}}
+    .ficha-card__head p{{margin:0 0 8px;color:#4A4A4A;font:500 .78rem/1.3 Fabriga,Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase}}
+    .ficha-card h2{{margin:0 0 18px;color:#171717;font:500 1.6rem/1.1 Festivo,Impact,sans-serif;text-transform:uppercase}}
     .ficha-card dl{{display:grid;gap:10px;margin:0}}
     .ficha-card dl div{{display:grid;grid-template-columns:minmax(150px,190px) minmax(0,1fr);gap:12px;padding-top:10px;border-top:1px solid #E2E2E2}}
-    .ficha-card dt{{color:#4A4A4A;font:500 .75rem/1.35 Pressura,'Trebuchet MS',Arial,sans-serif;letter-spacing:.05em;text-transform:uppercase}}
+    .ficha-card dt{{color:#4A4A4A;font:500 .75rem/1.35 Fabriga,Arial,sans-serif;letter-spacing:.05em;text-transform:uppercase}}
     .ficha-card dd{{margin:0;color:#171717;line-height:1.5}}
     .ficha-facts{{width:100%;margin:18px 0;border-collapse:collapse;table-layout:fixed}}
-    .ficha-facts thead th{{padding:10px 0;text-align:left;color:#4A4A4A;font:500 .72rem/1.3 Pressura,'Trebuchet MS',Arial,sans-serif;letter-spacing:.15em;text-transform:uppercase;border-top:1px solid #D8D8D8}}
-    .ficha-facts tbody th{{width:43%;padding:9px 8px 9px 0;text-align:left;color:#4A4A4A;font:500 .65rem/1.4 Pressura,'Trebuchet MS',Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;border-bottom:1px dotted #9A9A9A;overflow-wrap:anywhere}}
-    .ficha-facts tbody td{{width:57%;padding:9px 0;text-align:right;color:#171717;font:600 .84rem/1.4 Arial,Helvetica,sans-serif;border-bottom:1px dotted #9A9A9A;overflow-wrap:anywhere}}
-    .ficha-card code{{font-family:Consolas,'Courier New',monospace;font-size:.88em;overflow-wrap:anywhere}}
+    .ficha-facts thead th{{padding:10px 0;text-align:left;color:#4A4A4A;font:500 .72rem/1.3 Fabriga,Arial,sans-serif;letter-spacing:.15em;text-transform:uppercase;border-top:1px solid #D8D8D8}}
+    .ficha-facts tbody th{{width:43%;padding:9px 8px 9px 0;text-align:left;color:#4A4A4A;font:500 .65rem/1.4 Fabriga,Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;border-bottom:1px dotted #9A9A9A;overflow-wrap:anywhere}}
+    .ficha-facts tbody td{{width:57%;padding:9px 0;text-align:right;color:#171717;font:600 .84rem/1.4 Fabriga,Arial,sans-serif;border-bottom:1px dotted #9A9A9A;overflow-wrap:anywhere}}
+    .ficha-card code{{font-family:Fabriga,Arial,sans-serif;font-size:.88em;overflow-wrap:anywhere}}
     .ficha-card__why{{margin:18px 0;color:#4A4A4A;font-size:.92rem;line-height:1.5}}
     .ficha-back{{display:inline-flex;min-height:44px;align-items:center;color:#171717;text-decoration:underline;font-weight:600}}
     @media(max-width:620px){{.fichas{{padding-top:18px}}.fichas__header h1{{font-size:36px}}.ficha-card{{padding:17px}}.ficha-card dl div{{grid-template-columns:1fr;gap:3px}}.ficha-facts tbody th{{font-size:.59rem}}.ficha-facts tbody td{{font-size:.76rem}}}}
@@ -699,33 +699,33 @@ def build_inbox() -> str:
   <meta name="robots" content="noindex,nofollow">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230B0B0C'/%3E%3Cpath fill='%23F3C900' d='M12 16h40v32H12z'/%3E%3C/svg%3E">
   <title>Bandeja de correos · Marley Coffee Empresas</title>
-  <link rel="stylesheet" href="../marca/negro-marley.css">
+  <link rel="stylesheet" href="../marca/negro-marley.css?v=20261203fuentes">
   <style>
     .mailbox{{padding:28px 0 56px}}
     .mailbox-header{{display:flex;align-items:center;gap:18px;margin:0 0 26px}}
     .mailbox-header img{{width:72px;height:72px;object-fit:contain}}
-    .mailbox-header h1{{margin:0;color:#FFFFFF;font-family:Festivo,'Arial Narrow','Helvetica Neue',Arial,sans-serif;font-size:52px;font-stretch:condensed;font-weight:700;line-height:.94;text-transform:uppercase;overflow-wrap:anywhere}}
-    .mailbox-header p{{margin:0 0 8px;color:var(--nm-oro);font:500 .8rem/1.3 Pressura,'Trebuchet MS',Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase}}
+    .mailbox-header h1{{margin:0;color:#FFFFFF;font-family:Festivo,Impact,sans-serif;font-size:52px;font-stretch:condensed;font-weight:700;line-height:.94;text-transform:uppercase;overflow-wrap:anywhere}}
+    .mailbox-header p{{margin:0 0 8px;color:var(--nm-oro);font:500 .8rem/1.3 Fabriga,Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase}}
     .mailbox-intro{{max-width:760px;margin:0 0 22px;color:var(--nm-humo)}}
     .mailbox-intro p{{margin:0 0 10px}}
     .mailbox-alert{{margin:0 0 18px;padding:14px 16px;background:#FFFFFF;color:#171717;border-left:4px solid #F3C900;border-radius:4px}}
     .mailbox-alert[hidden]{{display:none}}
     .mailbox-filters{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:720px;padding:18px;background:var(--nm-carbon);border:1px solid var(--nm-linea);border-radius:8px}}
-    .mailbox-filters label{{display:grid;gap:7px;color:var(--nm-hueso);font:500 .78rem/1.3 Pressura,'Trebuchet MS',Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase}}
-    .mailbox-filters select{{width:100%;min-height:48px;padding:10px 12px;border:1px solid #8F8B81;border-radius:5px;background:#FFFFFF;color:#171717;font:400 16px/1.3 Arial,Helvetica,sans-serif}}
+    .mailbox-filters label{{display:grid;gap:7px;color:var(--nm-hueso);font:500 .78rem/1.3 Fabriga,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase}}
+    .mailbox-filters select{{width:100%;min-height:48px;padding:10px 12px;border:1px solid #8F8B81;border-radius:5px;background:#FFFFFF;color:#171717;font:400 16px/1.3 Fabriga,Arial,sans-serif}}
     .mailbox-count{{margin:16px 0 10px;color:#FFFFFF;font-weight:600}}
     .mail-list{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}}
     .mail-card{{min-width:0;padding:20px;background:#FFFFFF;color:#171717;border:1px solid #E2E2E2;border-radius:8px;overflow-wrap:anywhere}}
     .mail-card[hidden]{{display:none}}
     .mail-card__top{{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}}
-    .mail-card__id{{color:#171717;font:500 .85rem/1 Pressura,'Trebuchet MS',Arial,sans-serif;letter-spacing:.1em}}
-    .mail-card__stage{{padding:5px 8px;border:1px solid #D0D0D0;border-radius:4px;color:#444;font:500 .72rem/1.2 Pressura,'Trebuchet MS',Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase}}
-    .mail-card h2{{margin:0 0 12px;color:#171717;font-family:Festivo,'Arial Narrow','Helvetica Neue',Arial,sans-serif;font-size:27px;font-stretch:condensed;font-weight:700;line-height:.98;text-transform:uppercase;overflow-wrap:anywhere}}
+    .mail-card__id{{color:#171717;font:500 .85rem/1 Fabriga,Arial,sans-serif;letter-spacing:.1em}}
+    .mail-card__stage{{padding:5px 8px;border:1px solid #D0D0D0;border-radius:4px;color:#444;font:500 .72rem/1.2 Fabriga,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase}}
+    .mail-card h2{{margin:0 0 12px;color:#171717;font-family:Festivo,Impact,sans-serif;font-size:27px;font-stretch:condensed;font-weight:700;line-height:.98;text-transform:uppercase;overflow-wrap:anywhere}}
     .mail-card__subject,.mail-card__preview{{margin:0 0 8px;line-height:1.45}}
     .mail-card__preview{{color:#4A4A4A}}
     .mail-card__meta{{display:grid;gap:0;margin:16px 0}}
     .mail-card__meta div{{display:grid;grid-template-columns:94px minmax(0,1fr);gap:8px;align-items:baseline;padding:8px 0;border-bottom:1px dotted #AFAFAF}}
-    .mail-card__meta dt{{color:#4A4A4A;font:500 .72rem/1.35 Pressura,'Trebuchet MS',Arial,sans-serif;letter-spacing:.05em;text-transform:uppercase}}
+    .mail-card__meta dt{{color:#4A4A4A;font:500 .72rem/1.35 Fabriga,Arial,sans-serif;letter-spacing:.05em;text-transform:uppercase}}
     .mail-card__meta dd{{margin:0;color:#171717;font-size:.9rem;line-height:1.4}}
     .mail-card__actions{{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-top:10px;border-top:1px solid #E2E2E2}}
     .mail-card__actions .nm-btn{{min-height:48px;padding:13px 17px;border:1px solid #171717;background:#FFFFFF;color:#171717;text-decoration:none}}

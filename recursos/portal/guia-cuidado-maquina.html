@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="es-CL">
 <head>
+<link rel="stylesheet" href="../marca/tipografia.css?v=20261203fuentes">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -11,10 +12,10 @@
 :root{--ink:#111;--paper:#fff;--amarillo:#F3C900;--gris:#4d4d4d;--suave:#f2f2f2;--linea:#111}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--paper);color:var(--ink)}
-body{font:400 16px/1.55 "Pressura",Arial,sans-serif;overflow-wrap:anywhere}
+body{font:400 16px/1.55 var(--mc-copy);overflow-wrap:anywhere}
 .wrap{max-width:860px;margin:0 auto;padding:24px 20px 56px}
 @media (min-width:768px){.wrap{padding:36px 32px 64px}}
-h1,h2,h3{font-family:"Festivo","Pressura",Arial,sans-serif;font-weight:400;line-height:1.15;margin:0}
+h1,h2,h3{font-family:var(--mc-title);font-weight:400;line-height:1.15;margin:0}
 h1{font-size:clamp(28px,6vw,40px)}
 h2{font-size:clamp(22px,4vw,28px);margin-bottom:12px}
 h3{font-size:19px;margin-bottom:6px}
@@ -37,7 +38,7 @@ section{margin-top:40px}
 .insumos li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding:10px 12px;border:1px solid #d6d6d6;border-radius:8px}
 .insumos small{color:var(--gris);font-size:14px}
 .pie{margin-top:40px;display:flex;flex-wrap:wrap;gap:12px}
-.boton{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 18px;border:2px solid var(--linea);border-radius:10px;background:var(--amarillo);color:var(--ink);font:700 16px/1.2 "Pressura",Arial,sans-serif;text-decoration:none}
+.boton{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 18px;border:2px solid var(--linea);border-radius:10px;background:var(--amarillo);color:var(--ink);font:700 16px/1.2 var(--mc-copy);text-decoration:none}
 .boton--sec{background:#fff}
 .nota{font-size:14px;color:var(--gris)}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}

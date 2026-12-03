@@ -1,13 +1,11 @@
 /* Marley Empresas. Capa final de botones, precios, tarjetas, pestañas y chips. */
-@import url("tipografia.css?v=20261126ultima");
+@import url("tipografia.css?v=20261203fuentes");
 :root {
   --mc-ink: #161616;
   --mc-paper: #fff;
   --mc-line: #e6e6e6;
   --mc-muted: #5c5c5c;
   --mc-yellow: #f7be00;
-  --mc-title: Festivo, Impact, sans-serif;
-  --mc-copy: Fabriga, Arial, sans-serif;
   /* Medidas de referencia Figma, ajustadas al alto máximo de Marley. */
   --mc-gutter: 16px;
   --mc-wrap: 1360px;
