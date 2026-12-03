@@ -537,8 +537,6 @@ body.crm-v2-active .m7o-bar { display: none !important; }
 #crm-v2-root .crm2-row-badge[data-estado="revisar"] { box-shadow: inset 3px 0 var(--mc-yellow); }
 #crm-v2-root .crm2-row-badge[data-estado="riesgo"] { border-color: #b3261e; color: #b3261e; background: white; }
 #crm-v2-root .crm2-row-badge[data-estado="listo"] { border-color: #5e7e29; color: #4c6722; background: white; }
-#crm-v2-root .crm2-row-badge[data-estado="listo"]::before { content: "✓"; margin-right: 4px; }
-#crm-v2-root .crm2-row-badge[data-estado="riesgo"]::before { content: "!"; margin-right: 4px; }
 #crm-v2-root :is(.crm2-status--wait,.crm2-status--good,.crm2-status--blocked) { background: white; }
 #crm-v2-root .crm2-status--wait { color: var(--mc-ink); border-color: var(--mc-line); box-shadow: inset 3px 0 var(--mc-yellow); }
 #crm-v2-root .crm2-status--good { color: #4c6722; border-color: #5e7e29; }
@@ -597,7 +595,7 @@ body.crm-v2-active .m7o-bar { display: none !important; }
 #crm-v2-root .crm2-block-head { margin-bottom: 12px; }
 #crm-v2-root .crm2-qitem { padding: 0; }
 #crm-v2-root .crm2-qitem > .crm2-row { min-height: 52px; padding: 4px 0; }
-#crm-v2-root .crm2-qitem > .crm2-row .crm2-row-side { max-width: 46%; }
+#crm-v2-root .crm2-qitem > .crm2-row .crm2-row-side { max-width: none; justify-content: flex-start; }
 #crm-v2-root .crm2-qitem > .crm2-row .crm2-row-side > .crm2-icon { display: none; }
 #crm-v2-root .crm2-qitem > .crm2-row .crm2-row-side small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 #crm-v2-root .crm2-block h2 { font-size: 19px; }
@@ -688,7 +686,6 @@ body:is([data-current^="R"]) #crm-v2-root :is(.crm2-metric > b,.crm2-team-grid a
   #crm-v2-root .crm2-page-head--hoy .crm2-page-cta { flex: 1 1 100%; }
   #crm-v2-root .crm2-qitem { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 4px 0; }
   #crm-v2-root .crm2-qitem > .crm2-row { min-height: 0; padding: 4px 0; }
-  #crm-v2-root .crm2-qitem > .crm2-row .crm2-row-side { max-width: 52%; }
   #crm-v2-root .crm2-qitem > .crm2-row .crm2-row-side small { -webkit-line-clamp: 3; }
   #crm-v2-root .crm2-qtools { justify-content: flex-start; }
   #crm-v2-root .crm2-qtool { flex: 1 1 auto; justify-content: center; min-height: 44px; }
@@ -787,11 +784,16 @@ body:is([data-current^="R"]) #crm-v2-root :is(.crm2-metric > b,.crm2-team-grid a
 }
 #crm-v2-root .crm2-row {
   display: grid;
-  grid-template-columns: minmax(0,1fr) minmax(190px,auto);
+  grid-template-columns: minmax(0,1fr) minmax(0,43%);
   gap: 8px 16px;
   align-items: center;
   min-width: 0;
 }
+#crm-v2-root .crm2-qitem > .crm2-row {
+  grid-template-columns: minmax(0,1fr);
+  gap: 6px;
+}
+#crm-v2-root .crm2-row-main { min-width: 0; overflow-wrap: anywhere; }
 #crm-v2-root .crm2-row-side {
   display: flex;
   flex-wrap: wrap;
@@ -800,6 +802,16 @@ body:is([data-current^="R"]) #crm-v2-root :is(.crm2-metric > b,.crm2-team-grid a
   gap: 8px;
 }
 #crm-v2-root .crm2-row-side small { text-align: right; }
+#crm-v2-root .crm2-qitem > .crm2-row .crm2-row-side small {
+  flex-basis: 100%;
+  text-align: left;
+}
+#crm-v2-root .crm2-row-side small:empty { display: none; }
+#crm-v2-root .crm2-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#crm-v2-root :is(.crm2-search-results button,.crm2-nav-link,.crm2-qtool):focus-visible {
+  outline: 2px solid var(--crm2-role, #171717);
+  outline-offset: 2px;
+}
 #crm-v2-root :is(.crm2-row-badge,.crm2-tipo,.crm2-status) {
   display: inline-flex;
   align-items: center;

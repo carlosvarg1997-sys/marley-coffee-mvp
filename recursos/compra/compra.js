@@ -11,7 +11,7 @@
   var M = window.M4, C = window.M4C, D = window.M4D || {};
   var OF = null, cargando = null;
   var portalCarga = null;
-  var ui = { selector: false, verProductos: false, contacto: false, editando: false, error: '' };
+  var ui = { selector: false, verProductos: false, contacto: false, borrador: null, editando: false, error: '' };
   var OFERTA = 'recursos/datos/oferta_por_buyer.json';
   var GUIA = 'recursos/portal/guia-elegir-maquina.html';
   var RESPALDO = 'recursos/productos/catalog/consumibles.webp';
@@ -72,16 +72,9 @@
   function elegirMaquina(id) {
     var s = M.get(), m = maq(id); if (!m) return;
     var biz = s.answers && s.answers.negocio || (OF && OF.buyers && OF.buyers.filter(function (b) { return b.maquina === id; })[0] || {}).negocio || 'Hotel';
-    if (!s.lead && M.startQuote) M.startQuote(biz);
-    M.answer('negocio', biz);
-    var d = (M.DEFAULTS || {})[biz] || {};
-    ['volumen', 'operacion', 'preferencias'].forEach(function (k) { var v = M.get().answers[k]; if (d[k] && (v == null || (Array.isArray(v) ? !v.length : !v))) M.answer(k, d[k]); });
-    M.update(function (st) { st.diag.step = 2; }); // Salta las preguntas y arma la propuesta con la máquina elegida.
-    if (!M.get().diag.done) M.confirmStep();
-    M.setQuote({ machine: id });
+    M.prepareMachineQuote(id, biz);
     M.update(function (st) {
       senal(st, id); fusionarSenal(st);
-      st.catalogJourney = Object.assign({}, st.catalogJourney || {}, { machine: id, machineSource: 'cliente' });
       st.compra = Object.assign({}, st.compra || {}, { origen: 'sabe-maquina' });
     });
     ui.selector = false; ui.editando = false;
@@ -91,13 +84,14 @@
     M.acceptProposal();
     if (window.M4Journey && window.M4Journey.proposalAccepted) window.M4Journey.proposalAccepted();
     M.update(function (st) { fusionarSenal(st); st.compra = Object.assign({}, st.compra || {}, { paso: 'cruce', pendiente: false }); });
-    ui.contacto = false; ui.error = '';
+    ui.contacto = false; ui.borrador = null; ui.error = '';
     pintar();
+    document.getElementById('cmp-cruce-t')?.focus();
   }
 
   /* ---------- HTML ---------- */
   function cabecera(eyebrow, titulo, lead, id) {
-    return '<p class="cmp-eyebrow">' + esc(eyebrow) + '</p><h1 id="' + (id || 'cmp-t') + '" data-vida="titulo" tabindex="-1">' + esc(titulo) + '</h1>' + (lead ? '<p class="cmp-lead">' + lead + '</p>' : '');
+    return (eyebrow ? '<p class="cmp-eyebrow">' + esc(eyebrow) + '</p>' : '') + '<h1 id="' + (id || 'cmp-t') + '" data-vida="titulo" tabindex="-1">' + esc(titulo) + '</h1>' + (lead ? '<p class="cmp-lead">' + lead + '</p>' : '');
   }
   function miniaturas(p) {
     return p.enPack.slice(0, 8).map(function (l) {
@@ -122,27 +116,29 @@
   }
   function contactoHTML(s) {
     var l = s.lead || {};
+    var d = ui.borrador || {};
     var D = window.M4D;
     var comuna = D.comuna(s.answers.comuna) ? '' : '<label><span>Comuna de tu local</span><select id="m4FComuna" name="comuna" required><option value="">Elige tu comuna</option>' +
       Object.values(D.ZONES).map(function (z) {
         var lugares = z.id === 'regiones' ? D.REGIONES : D.COMUNAS.filter(function (c) { return c.zone === z.id; });
-        return '<optgroup label="' + esc(z.name) + '">' + lugares.map(function (c) { return '<option>' + esc(c.name) + '</option>'; }).join('') + '</optgroup>';
+        return '<optgroup label="' + esc(z.name) + '">' + lugares.map(function (c) { return '<option' + (d.comuna === c.name ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</optgroup>';
       }).join('') + '</select></label>';
-    return '<form id="pack-contacto" class="cmp-form" novalidate><h2>¿A dónde te escribimos?</h2><p>Lo último es dejar tus datos: así guardamos tu pack y el equipo te contacta.</p>' +
-      '<label><span>Nombre</span><input id="m4FName" name="name" autocomplete="name" value="' + esc(l.name || '') + '" placeholder="Tu nombre"></label>' +
-      '<label><span>Correo electrónico</span><input id="m4FEmail" name="email" type="email" autocomplete="email" value="' + esc(l.email || '') + '" placeholder="nombre@empresa.cl"></label>' +
-      '<label><span>Celular (opcional)</span><input id="m4FPhone" name="phone" type="tel" inputmode="numeric" placeholder="+56 9"></label>' +
+    return '<form id="pack-contacto" class="cmp-form" novalidate aria-labelledby="cmp-contacto-t"><h2 id="cmp-contacto-t" tabindex="-1">Datos para tu solicitud</h2><p>Guardaremos el pack con el contacto y la comuna de tu local.</p>' +
+      '<label><span>Nombre</span><input id="m4FName" name="name" autocomplete="name" value="' + esc(d.name ?? l.name ?? '') + '" required></label>' +
+      '<label><span>Correo electrónico</span><input id="m4FEmail" name="email" type="email" autocomplete="email" value="' + esc(d.email ?? l.email ?? '') + '" placeholder="nombre@empresa.cl" required></label>' +
+      '<label><span>Celular (opcional)</span><input id="m4FPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" value="' + esc(d.phone ?? l.phone ?? '') + '"></label>' +
       comuna +
-      '<label class="cmp-check"><input type="checkbox" name="consent"><span>Autorizo que Marley Coffee use estos datos para responder esta solicitud.</span></label>' +
-      '<p class="cmp-error" role="status">' + esc(ui.error) + '</p>' +
-      '<button type="submit" class="m5-btn mc-btn mc-btn--main" data-pack-accion="confirmar-contacto" data-evt="pack-aceptar-con-datos">Aceptar mi pack</button></form>';
+      '<label class="cmp-check"><input type="checkbox" name="consent" required' + (d.consent ? ' checked' : '') + '><span>Autorizo a Marley Coffee a usar estos datos para responder esta solicitud.</span></label>' +
+      '<p class="cmp-error" id="cmp-contacto-error" role="alert"></p>' +
+      '<div class="cmp-acciones"><button type="submit" class="m5-btn mc-btn mc-btn--main" data-pack-accion="confirmar-contacto" data-cierra-tarea="T2" data-evt="pack-aceptar-con-datos">Confirmar mi solicitud</button>' +
+      '<button type="button" class="m5-btn mc-btn mc-btn--sec" data-pack-accion="volver-pack">Volver a mi pack</button></div></form>';
   }
   function cruceHTML() {
     var mug = (D.PRODUCTS || {}).mug || { name: 'Taza mug negro Marley Coffee', img: 'recursos/productos/taza-mug-negro.webp' };
-    return '<section id="cross-sell" class="cmp-cruce" aria-labelledby="cmp-cruce-t"><p class="cmp-eyebrow">Pack aceptado</p><h2 id="cmp-cruce-t">¿Sumas un complemento a tu pack?</h2>' +
-      '<div class="cmp-cruce-card mc-card"><img src="' + 'https://coffeemarleycl.vtexassets.com/arquivos/ids/156020-600-750/TazonMug-NegroDorado-Frontal.jpg' + '" alt="' + esc(mug.name) + '" width="600" height="750" loading="lazy" data-zoom data-zoom-grupo="sugerencia">' +
-      '<div><b>' + esc(mug.name) + '</b><p>Para tus clientes en cada taza. Su precio lo confirma tu ejecutivo y no suma al total.</p><p class="cmp-precio">Precio con tu ejecutivo</p></div></div>' +
-      '<div class="cmp-acciones"><button type="button" class="m5-btn mc-btn mc-btn--main" data-cross="agregar" data-evt="cruce-agregar">Agregar</button>' +
+    return '<section id="cross-sell" class="cmp-cruce" aria-labelledby="cmp-cruce-t"><p class="cmp-eyebrow">Solicitud guardada</p><h2 id="cmp-cruce-t" tabindex="-1">¿Te interesa incluir esta taza?</h2>' +
+      '<div class="cmp-cruce-card mc-card"><img src="recursos/productos/catalog/mug.webp" alt="' + esc(mug.name) + '" width="600" height="750" loading="lazy" data-zoom data-zoom-grupo="sugerencia">' +
+      '<div><b>' + esc(mug.name) + '</b><p>Tu ejecutivo confirma el precio por separado. El total de tu pack sigue igual.</p></div></div>' +
+      '<div class="cmp-acciones"><button type="button" class="m5-btn mc-btn mc-btn--main" data-cross="agregar" data-evt="cruce-agregar">Anotar mi interés</button>' +
       '<button type="button" class="m5-btn mc-btn mc-btn--sec" data-cross="no-gracias" data-evt="cruce-no-gracias">No, gracias</button></div></section>';
   }
   function botonAceptar() {
@@ -160,29 +156,29 @@
     var scene = window.M4D.BUSINESS[s.answers?.negocio || com?.negocio]?.scene || 'hotel';
     var ejemplo = '<figure class="mc-pack-scene"><figcaption>Así se vería el café en tu ' +
       esc(({Hotel:'hotel',Restaurante:'restaurante','Cafetería':'cafetería',Oficinas:'oficina',OCS:'oficina'})[s.answers?.negocio] || 'negocio') +
-      '</figcaption>' + window.M5UI.film(scene, { mode: 'once', deferred: true }) + '</figure>';
+      '</figcaption>' + window.M5UI.film(scene, { mode: 'once', deferred: true, manual: true }) + '</figure>';
     var saludo = com && com.mensaje ? '<p class="cmp-saludo" data-saludo>' + esc(com.mensaje) + '</p>' : '';
-    var motivo = s.catalogJourney?.machineSource === 'cliente' ? 'Elegiste esta máquina directamente.' : window.R5?.porque?.(s, maquina.key) || mq.kind;
-    var extra = s.compra && s.compra.extra ? '<p class="cmp-ok">Sumaste la taza de la marca a tu pack: su precio lo confirma tu ejecutivo.</p>' : '';
+    var motivo = s.catalogJourney?.machineSource === 'cliente' ? 'Tu elección. Consumo por confirmar.' : window.R5?.porque?.(s, maquina.key) || mq.kind;
+    var extra = s.compra && s.compra.extra ? '<p class="cmp-ok">Registramos tu interés en la taza. Tu ejecutivo confirma el precio.</p>' : '';
     // DS4: desde 1024 px, la máquina a la izquierda y una tarjeta fija a la derecha con
     // el total y las acciones. DS5: la máquina sale de #pack-resumen; el resumen queda
     // solo con miniaturas (≤96 px), cantidad, total + IVA y «Ver mis productos».
     return '<section class="cmp-sec" aria-labelledby="cmp-pack-t"><div class="cmp-wrap cmp-pack-wrap">' +
-      cabecera('Tu pack', titulo, '', 'cmp-pack-t') + saludo +
+      cabecera('', titulo, '', 'cmp-pack-t') + saludo +
       '<div class="cmp-pack">' +
-      '<div class="cmp-pack-main">' +
       '<div class="cmp-maquina"><img src="' + esc(mq.photo) + '" alt="' + esc(mq.name) + '" width="160" height="140" loading="lazy" data-zoom data-zoom-grupo="maquina"><div><b>' + esc(mq.name) + '</b><span>' + esc(mq.cupsTxt) + '</span><small>' + esc(mq.staff) + '</small><p class="cmp-motivo">' + esc(motivo) + '</p></div></div>' +
-      ejemplo + extra +
-      '</div>' +
       '<aside id="pack-resumen" class="cmp-pack-card" aria-label="Resumen de tu pack">' +
       '<div class="cmp-total premium-quote-total mc-price"><span class="mc-price-label">Total neto referencial</span><strong class="mc-price-value" data-pack-total="' + p.total + '" data-vida="cuenta" data-valor="' + p.total + '">' + clp(p.total) + '</strong><small>+ IVA · referencial</small></div>' +
-      '<div class="cmp-acciones cmp-acciones--pack">' + botonAceptar() + botonVerProductos() + '</div>' +
+      '<div class="cmp-acciones cmp-acciones--pack">' + (ui.contacto ? '' : botonAceptar()) + botonVerProductos() + '</div>' +
+      '</aside>' +
+      '<div class="cmp-pack-scene-group">' + ejemplo + extra + '</div>' +
+      '<div class="cmp-pack-meta">' +
       '<div class="cmp-linea"><div class="cmp-minis">' + miniaturas(p) + '</div><p>' + p.enPack.length + ' productos, más el kit de instalación y el filtro.' + (com ? ' Elegidos para ' + esc(etiq) + '.' : '') + '</p></div>' +
       '<p class="cmp-nota">Precios netos referenciales, de la cotización del 19-oct-2026. Modelo, mínimo mensual y plazo de entrega: los confirma el equipo.</p>' +
-      '</aside>' +
+      '</div>' +
       '</div>' + (ui.verProductos ? detalle(p) : '<div id="pack-productos" hidden></div>') + (ui.contacto ? contactoHTML(s) : '') +
       '<section class="cmp-cambios mc-card" aria-label="Cambios a tu pack"><details><summary>Ver opciones para cambiar tu pack</summary><div class="cmp-cambios-lista"><button type="button" class="cmp-link" data-pack-accion="cambiar-maquina" data-evt="pack-cambiar-maquina">Cambiar máquina</button><button type="button" class="cmp-link" data-pack-accion="cambiar-respuestas" data-evt="pack-cambiar-respuestas">Cambiar respuestas</button><button type="button" class="cmp-link" data-pack-accion="guardar-despues" data-evt="guardar-propuesta">Guardar y seguir después</button><details><summary>Ver la guía y hablar con el asistente</summary><a class="cmp-link" href="' + esc(guiaHref(s)) + '" data-evt="lead-magnet-guia-maquina">Guía para elegir máquina</a><button type="button" class="cmp-link" data-m7-open="ayuda" data-evt="pack-abrir-ayuda">Te ayudamos a decidir</button></details></div></details></section>' +
-      '<div class="cmp-cierre"><div class="cmp-acciones">' + botonAceptar() + '</div></div>' +
+      (ui.contacto ? '' : '<div class="cmp-cierre"><div class="cmp-acciones">' + botonAceptar() + '</div></div>') +
       '</div></section>';
   }
   function selectorHTML(s) {
@@ -199,9 +195,9 @@
   }
   function pantallaC06(s, p) {
     var mq = maquinaDe(s);
-    var extra = s.compra && s.compra.extra ? '<p class="cmp-nota">Taza mug negro Marley Coffee: precio con tu ejecutivo. No suma al total.</p>' : '';
+    var extra = s.compra && s.compra.extra ? '<p class="cmp-nota">Interés registrado en la taza Marley. Tu ejecutivo confirma el precio por separado.</p>' : '';
     return '<section class="cmp-sec cmp-confirm"><div class="cmp-wrap">' +
-      cabecera('Listo', 'Tu pack quedó confirmado', 'Guardamos tu solicitud. El equipo confirma precio, disponibilidad e instalación antes de formalizar. La confirmación de esta prueba es <mark data-vida="clave">simulada</mark>.', 'cmp-c06-t') +
+      cabecera('Confirmación de prueba', 'Guardamos tu solicitud', 'El precio, la disponibilidad y la instalación quedan pendientes de revisión por el equipo.', 'cmp-c06-t') +
       '<div class="cmp-resumen-card mc-card"><p><b>' + esc(mq.m.name) + '</b> en comodato · ' + p.enPack.length + ' productos</p><p class="mc-price"><span class="mc-price-label">Total neto referencial</span><strong class="mc-price-value">' + clp(p.total) + '</strong><small>+ IVA · referencial</small></p></div>' + extra +
       '<div class="cmp-acciones"><a class="m5-btn mc-btn mc-btn--main" href="#C09" data-go="C09" data-cierra-tarea="T3" data-cta-principal="ir-portal" data-evt="ir-a-mi-portal">Ir a mi portal</a></div>' +
       '</div></section>';
@@ -263,7 +259,7 @@
     cargarCss('recursos/portal/portal.css?v=20261126ultima');
     if (window.MarleyPortal) { renderPortal(host); return; }
     if (!portalCarga) portalCarga = new Promise(function (resolve, reject) {
-      var sc = document.createElement('script'); sc.src = 'recursos/portal/portal.js?v=20261126ultima';
+      var sc = document.createElement('script'); sc.src = 'recursos/portal/portal.js?v=20261202flujos';
       sc.onload = resolve; sc.onerror = reject; document.body.appendChild(sc);
     }).catch(function () { portalCarga = null; });
     portalCarga.then(function () { renderPortal(host); });
@@ -313,9 +309,18 @@
       if (k === 'cambiar-maquina') { ui.selector = true; ir('C04'); }
       if (k === 'guardar-despues') { M.update(function (st) { st.compra = Object.assign({}, st.compra || {}, { pendiente: true }); }); ir('C02'); }
       if (k === 'cambiar-respuestas') { ui.editando = true; M.update(function (st) { st.diag.done = false; st.diag.step = 0; }); ir('C04'); }
+      if (k === 'volver-pack') {
+        ui.borrador = Object.fromEntries(new FormData(document.getElementById('pack-contacto')));
+        ui.contacto = false;
+        pintar();
+        document.querySelector('#pack-resumen [data-pack-accion="aceptar"]')?.focus();
+      }
       if (k === 'aceptar') {
         var s = M.get();
-        if (!C.contactReady(s) || !window.M4D.comuna(s.answers.comuna)) { ui.contacto = true; ui.error = ''; pintar(); setTimeout(function () { var n = document.getElementById('m4FName'); if (n) n.focus(); }, 0); }
+        if (!C.contactReady(s) || !window.M4D.comuna(s.answers.comuna)) {
+          ui.contacto = true; ui.error = ''; pintar();
+          document.getElementById('cmp-contacto-t')?.focus();
+        }
         else aceptar();
       }
       return;
@@ -348,7 +353,15 @@
     e.preventDefault(); e.stopImmediatePropagation();
     var f = e.target, campos = new FormData(f);
     var name = String(campos.get('name')).trim(), mail = String(campos.get('email')).trim(), phone = String(campos.get('phone')).trim();
-    function error(campo, texto) { f.querySelector('.cmp-error').textContent = texto; f.elements.namedItem(campo).focus(); }
+    f.querySelectorAll('[aria-invalid]').forEach(function (el) {
+      el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby');
+    });
+    function error(campo, texto) {
+      var el = f.elements.namedItem(campo);
+      f.querySelector('.cmp-error').textContent = texto;
+      el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', 'cmp-contacto-error');
+      el.focus();
+    }
     if (!name) return error('name', 'Escribe tu nombre para guardar el pack.');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return error('email', 'Escribe un correo válido, por ejemplo nombre@empresa.cl.');
     var comuna = campos.get('comuna') || M.get().answers.comuna;
@@ -361,7 +374,7 @@
     var r = ruta();
     if (r !== 'C04') { ui.selector = false; }
     if (r === 'C05' || r === 'C06') { ui.editando = false; }
-    if (r !== 'C05') { ui.verProductos = false; ui.contacto = false; }
+    if (r !== 'C05') { ui.verProductos = false; ui.contacto = false; ui.borrador = null; }
   });
 
   window.MarleyCompra = { version: '1.1', pack: function () { return pack(M.get()); }, total: function () { return totalDe(M.get()); }, cargar: cargar };

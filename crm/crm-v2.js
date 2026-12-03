@@ -236,6 +236,20 @@
     });
     return out.sort((a, b) => Number(b.nps || 0) - Number(a.nps || 0));
   }
+  function elegiblesResena() {
+    const invited = new Set(postventaDe('resenas').filter(item => item.estado !== 'vista-previa').map(item => String(item.cuentaId)));
+    const state = currentState();
+    return accounts().flatMap(account => {
+      const id = String(account.id);
+      const order = account.orders?.at(-1);
+      const eligible = account.live
+        ? Boolean(order?.receivedAt) && permission({ ...account, marketingConsent: state.lead?.marketingConsent }).key === 'yes'
+        : Boolean(order) && permission(account).key !== 'no';
+      if (!eligible || invited.has(id) || resenaGestionada(id)) return [];
+      return [{ cuentaId: id, nombre: account.name || 'Cuenta', rubro: account.business || 'Negocio sin dato',
+        fecha: Number(order.receivedAt || order.at || 0), ejemplo: !account.live }];
+    }).sort((a,b) => b.fecha - a.fecha || a.nombre.localeCompare(b.nombre, 'es-CL'));
+  }
   function referidosPostventa() {
     return postventaDe('referidos').map(item => ({ cuentaId: item.cuentaId, nombre: cuentaNombre(item.cuentaId), negocio: item.negocio || 'Negocio por confirmar', contacto: item.contacto || 'Por confirmar', permiso: item.permiso === true, estado: item.estado || 'enviado', ts: item.ts, ejemplo: Boolean(item.ejemplo) })).sort((a, b) => Number(b.ts || 0) - Number(a.ts || 0));
   }
@@ -452,6 +466,8 @@
   let permissionReviewId = null;
   let reviewPermissionOnDetail = false;
   let recommendationPanelId = null;
+  let focusReviews = false;
+  let focusDetailFromSearch = false;
   function showToast() {
     const host = root()?.querySelector('[data-crm2-toast]');
     if (!host) return;
@@ -472,6 +488,10 @@
     else location.hash = next;
   }
   function menuRouteFor(route, role) {
+    if (route === 'R04') {
+      const back = appState().returnRoute;
+      return back && back !== 'R04' ? menuRouteFor(back, role) : homeFor(role);
+    }
     if (route === 'R06' && role === 'marketing') return 'R12';
     if (route === 'R09') return 'R06';
     if (route === 'R10') return 'R03';
@@ -533,22 +553,17 @@
   const permissionShort = item => permission(item).key === 'yes' ? 'Permiso sí' : permission(item).key === 'no' ? 'Sin permiso' : permission(item).key === 'reply' ? 'Solo respuesta solicitada' : 'Permiso por confirmar';
   function titleSub(route, role) {
     const map = {
-      salesToday: ['Hoy', ''],
-      salesContacts: ['Traspasos y leads', ''],
+        salesContacts: ['Traspasos y leads', ''],
       salesClients: ['Cuentas', ''],
       salesReorder: ['Volver a pedir', ''],
       salesQuotes: ['Propuestas', ''],
-      marketingToday: ['Hoy', ''],
-      marketingChannels: ['Ventas y origen', ''],
+        marketingChannels: ['Ventas y origen', ''],
       marketingLeads: ['Leads', ''],
       marketingRecover: ['Recuperar', ''],
       marketingCampaigns: ['Campañas y contenido', ''],
-      marketingPostventa: ['Postventa', ''],
-      marketingReferrals: ['Recomendados', ''],
-      managerSummary: ['Hoy', ''],
+          managerSummary: ['Hoy', ''],
       managerApprovals: ['Por aprobar', ''],
-      managerGoals: ['Metas y KPIs', ''],
-      managerTeam: ['Equipo', ''],
+        managerTeam: ['Equipo', ''],
       managerOperations: ['Operación', ''],
       buyerCRM: ['CRM por comprador', ''],
       detail: ['Ficha', '']
@@ -586,8 +601,8 @@
         <button class="crm2-logout" type="button" data-c2="logout">Cerrar sesión</button>
       </aside>
       <div class="crm2-workspace">
-        <header class="crm2-topbar">${mobileBrand}<div class="crm2-search-wrap">${icon('search')}<input type="search" data-c2-search placeholder="Buscar" aria-label="Buscar contacto o cuenta" autocomplete="off"><div class="crm2-search-results" data-c2-search-results hidden></div></div><button class="crm2-alerts" type="button" data-c2-go="${role === 'jefatura' ? 'R07' : role === 'marketing' ? 'R16' : 'R01'}" aria-label="Ver avisos">${icon('bell')}<span>Avisos</span><b>${alertCount(role)}</b></button></header>
-        <main class="crm2-main${ES_HOY(route) ? ' crm2-main--hoy' : ''}"><header class="crm2-page-head${ES_HOY(route) ? ' crm2-page-head--hoy' : ''}"><h1>${esc(title)}</h1>${subtitle ? `<p>${esc(subtitle)}</p>` : ''}${cta ? `<div class="crm2-page-cta">${cta}</div>` : ''}</header><div class="crm2-content${ES_HOY(route) ? ' crm2-content--hoy' : ''}">${content}${cta ? `<div class="crm2-cierre" data-crm2-cierre>${cta}</div>` : ''}</div></main>
+        <header class="crm2-topbar">${mobileBrand}<div class="crm2-search-wrap" role="search">${icon('search')}<input type="search" data-c2-search placeholder="Buscar" aria-label="Buscar contacto o cuenta" aria-controls="crm2-search-results" autocomplete="off"><span class="crm2-sr" role="status" data-c2-search-status></span><div id="crm2-search-results" class="crm2-search-results" data-c2-search-results hidden></div></div><button class="crm2-alerts" type="button" data-c2-go="${role === 'jefatura' ? 'R07' : role === 'marketing' ? 'R16' : 'R01'}" aria-label="Ver avisos">${icon('bell')}<span>Avisos</span><b>${alertCount(role)}</b></button></header>
+        <main class="crm2-main${ES_HOY(route) ? ' crm2-main--hoy' : ''}"><header class="crm2-page-head${ES_HOY(route) ? ' crm2-page-head--hoy' : ''}"><h1 tabindex="-1">${esc(title)}</h1>${subtitle ? `<p>${esc(subtitle)}</p>` : ''}${cta ? `<div class="crm2-page-cta">${cta}</div>` : ''}</header><div class="crm2-content${ES_HOY(route) ? ' crm2-content--hoy' : ''}">${content}${cta ? `<div class="crm2-cierre" data-crm2-cierre>${cta}</div>` : ''}</div></main>
       </div>
       ${actionbar}
       <div class="crm2-toast-host" data-crm2-toast aria-live="polite" aria-atomic="true"></div>
@@ -627,8 +642,16 @@
       return `<div class="crm2-qitem">${local}${hecho ? '' : tareaBtn('contactar', lead.id, 'Contactar', false)}</div>`;
     }, 'Ver todos los traspasos', 2) : empty('Sin traspasos nuevos', 'Los leads que Marketing pase a Ventas aparecen aquí.');
     const quotes = quotesPorCerrar();
-    const candidate = [leads().find(lead => quotes[0]?.leadId === lead.id), ...contacted, ...passed, ...qualified].find(Boolean);
-    const quotesBody = candidate ? `<div class="crm2-qitem">${row(contactName(candidate), companyName(candidate), quotes[0]?.amount ? money(quotes[0].amount) : 'Revisar productos y total', `data-c2="open-lead" data-id="${esc(candidate.id)}"`, badgeConEstado(candidate.id, 'Por revisar'), 'sql')}${primary('Preparar propuesta','quote',`data-id="${esc(candidate.id)}"`)}</div>` : empty('Sin propuestas abiertas', 'Las oportunidades de Ventas aparecen aquí.');
+    const currentQuote = quotes[0];
+    const quoteLead = currentQuote?.leadId ? leadById(currentQuote.leadId) : null;
+    const candidate = [...contacted, ...passed, ...qualified].find(Boolean);
+    const quotesBody = currentQuote
+      ? `<div class="crm2-qitem">${row(currentQuote.company, currentQuote.folio, currentQuote.amount ? money(currentQuote.amount) : 'Monto por confirmar',
+          quoteLead ? `data-c2="open-lead" data-id="${esc(quoteLead.id)}"` : 'data-c2-go="R08"', currentQuote.status)}</div>`
+      : candidate
+        ? `<div class="crm2-qitem">${row(contactName(candidate), companyName(candidate), 'Pendiente de preparar', `data-c2="open-lead" data-id="${esc(candidate.id)}"`)}
+          ${primary('Preparar propuesta','quote',`data-id="${esc(candidate.id)}"`)}</div>`
+        : empty('Sin propuestas abiertas', 'Las oportunidades de Ventas aparecen aquí.');
     const dueBody = due.length ? limitedList(due, account => `<div class="crm2-qitem">${row(account.name, account.business, 'Según el ciclo de compra', `data-c2="open-account" data-id="${esc(account.id)}"`, badgeConEstado(account.id, 'Hoy'), 'reposicion')}${appState().replenishments?.[account.id]?.reminderAt ? '' : tareaBtn('recordatorio', account.id, 'Enviar recordatorio')}</div>`, 'Ver todas las reposiciones', 1) : empty('Sin reposiciones pendientes', 'Las cuentas aparecen cuando vence su ciclo de compra.');
     const account = due[0] || accounts()[0];
     const visit = account ? `<div class="crm2-qitem">${row(account.name, account.business, 'Abre la ficha para coordinar el horario', `data-c2="open-account" data-id="${esc(account.id)}"`, appState().visitas?.[account.id] ? 'Visita agendada' : 'Por revisar', 'cliente')}</div>` : '';
@@ -683,20 +706,19 @@
   function marketingToday() {
     const detractors = detractoresPostventa().sort((a,b) => Number(a.resuelto) - Number(b.resuelto));
     const ready = leadsReady().sort((a,b) => Number(Boolean(progressFor(a).estado)) - Number(Boolean(progressFor(b).estado)));
-    const promoters = promotoresPostventa();
+    const reviews = elegiblesResena();
     const nps = npsSummary();
     const detractorBody = detractors.length ? limitedList(detractors, item => {
       const estado = badgeConEstado(item.cuentaId, item.ejemplo ? 'Detractor · ejemplo' : 'Detractor');
-      return `<div class="crm2-qitem">${row(item.nombre, `${item.rubro} · NPS ${item.nps ?? 'sin nota'}/10`, item.abierta || item.ayuda?.resumen || '', `data-c2="open-account" data-id="${esc(item.cuentaId)}"`, estado, 'detractor')}${item.resuelto ? '' : tareaBtn('detractor', item.cuentaId, 'Responder')}</div>`;
+      return `<div class="crm2-qitem">${row(item.nombre, `${item.rubro} · NPS ${item.nps ?? 'sin nota'}/10`, item.abierta || item.ayuda?.resumen || '', `data-c2="open-account" data-id="${esc(item.cuentaId)}"`, estado)}${item.resuelto ? '' : tareaBtn('detractor', item.cuentaId, 'Responder')}</div>`;
     }, 'Ver todos los detractores', 2) : empty('Sin detractores pendientes', 'Las respuestas con problemas aparecen aquí.');
     const leadBody = ready.length ? limitedList(ready, lead => `<div class="crm2-qitem">${row(contactName(lead), companyName(lead), `Interés ${interestLabel(lead)} · Valor ${scoreValue(lead)?.puntaje ?? 0}/100`, `data-c2="open-lead" data-id="${esc(lead.id)}"`, badgeConEstado(lead.id, progressFor(lead).estado ? 'En Ventas' : 'Por revisar'), isReferral(lead) ? 'referido' : 'mql')}${progressFor(lead).estado ? '' : primary('Revisar lead','open-lead',`data-id="${esc(lead.id)}"`)}</div>`, 'Ver todos los leads', 1) : empty('No hay un lead listo para pasar', 'Revisa contacto, permiso y puntaje de interés.');
-    const promoterBody = promoters.length ? limitedList(promoters, item => {
-      const estado = badgeConEstado(item.cuentaId, item.ejemplo ? 'Promotor · ejemplo' : 'Promotor');
-      return `<div class="crm2-qitem">${row(item.nombre, `${item.rubro} · NPS ${item.nps}/10`, '', `data-c2="open-account" data-id="${esc(item.cuentaId)}"`, estado)}${item.resena ? '' : tareaBtn('resena', item.cuentaId, 'Pedir reseña')}</div>`;
-    }, 'Ver todos los promotores', 1) : empty('Sin promotores por invitar', 'Las cuentas que respondan 9 o 10 aparecen aquí.');
+    const reviewBody = reviews.length
+      ? `<p class="crm2-small-note">${reviews.length} cuentas con servicio registrado tienen una invitación disponible.</p>${secondary('Ver cuentas elegibles', 'open-reviews')}`
+      : empty('Sin invitaciones pendientes', 'Las invitaciones se habilitan después de confirmar el servicio y el permiso correspondiente.');
     return block(`Detractores por resolver${detractors.length ? ` · ${detractors.length}` : ''}`, '', detractorBody, 'crm2-block--cola')
       + block(`Leads por calificar${ready.length ? ` · ${ready.length}` : ''}`, '', leadBody)
-      + block('Promotores', '', promoterBody)
+      + block('Invitaciones a reseña', '', reviewBody)
       + block('Campañas y contenido', '', primary('Ver medios', 'abrir-medios'))
       + `<details class="crm2-fold"><summary>Resumen de satisfacción y NPS</summary><div class="crm2-fold-body"><p><b>${nps.n ? `NPS ${nps.nps > 0 ? '+' : ''}${nps.nps}` : 'NPS pendiente'}</b> · meta 52 · ${nps.promoters} promotor(es), ${nps.passives} pasivo(s), ${nps.detractors} detractor(es) de ${nps.n} respuesta(s).</p><p><a href="#R18" data-c2-go="R18">Abrir Postventa</a> · <a href="#R19" data-c2-go="R19">Abrir Recomendados</a></p><p class="crm2-small-note">El NPS se calcula con las respuestas del portal; los ejemplos no suman al indicador.</p></div></details>`;
   }
@@ -725,12 +747,22 @@
     const resenas = resenasPostventa();
     const promotores = promotoresPostventa();
     const refBody = referidos.length ? `<div class="crm2-list">${referidos.map(item => `<div class="crm2-qitem">${row(item.negocio, `${item.nombre} lo recomendó · contacto ${item.contacto}`, `Permiso ${item.permiso ? 'registrado' : 'por confirmar'} · ${fechaCorta(item.ts)}${item.ejemplo ? ' · ejemplo' : ''}`, `data-c2="open-account" data-id="${esc(item.cuentaId)}"`, item.estado === 'aprobado' ? 'Aprobado' : item.estado === 'contactado' ? 'Contactado' : 'Enviado')}<div class="crm2-qtools" role="group" aria-label="Seguimiento del referido">${tareaBtn('avisar', item.cuentaId, 'Avisar')}</div></div>`).join('')}</div>${notaEjemplo('referidos')}` : empty('Sin referidos registrados', 'Cuando una cuenta recomiende a otro negocio, aparece aquí con su estado y su permiso.');
-    const resenasBody = resenas.length ? `<div class="crm2-list">${resenas.map(item => { const etiqueta = item.estado === 'vista-previa' ? 'Vista previa' : item.estado === 'pedida' ? 'Reseña pedida' : 'Invitada'; return `<div class="crm2-qitem">${row(cuentaNombre(item.cuentaId), `${canalTexto(item.canal)} · invitación ${item.estado === 'vista-previa' ? 'vista previa' : item.estado}`, fechaCorta(item.ts) + (item.ejemplo ? ' · ejemplo' : ''), `data-c2="open-account" data-id="${esc(item.cuentaId)}"`, etiqueta)}<div class="crm2-qtools" role="group" aria-label="Pedir reseña">${tareaBtn('resena', item.cuentaId, 'Reseña')}</div></div>`; }).join('')}</div>${notaEjemplo('resenas')}` : empty('Sin reseñas invitadas', 'Las invitaciones a reseña aparecen cuando se piden desde el portal o desde aquí.');
-    const promotorBody = promotores.length ? limitedList(promotores, item => `<div class="crm2-qitem">${row(item.nombre, `${item.rubro} · NPS ${item.nps}/10`, '', `data-c2="open-account" data-id="${esc(item.cuentaId)}"`, badgeConEstado(item.cuentaId, item.ejemplo ? 'Promotor · ejemplo' : 'Promotor'))}${item.resena ? item.referido ? '' : tareaBtn('referido', item.cuentaId, 'Pedir referido') : tareaBtn('resena', item.cuentaId, 'Pedir reseña')}</div>`, 'Ver todos los promotores') : empty('Sin promotores pendientes', 'Las cuentas aparecen después de responder la encuesta.');
-    return block('Promotores', '', promotorBody, 'crm2-block--cola')
-      + block(`Referidos${referidos.length ? ` · ${referidos.length}` : ''}`, '', refBody)
-      + block(`Reseñas invitadas${resenas.length ? ` · ${resenas.length}` : ''}`, '', resenasBody)
-      + `<details class="crm2-fold"><summary>Cómo se pide una reseña</summary><div class="crm2-fold-body"><p>La invitación se ofrece a todos, nunca solo a los contentos. No se bloquea la reseña ni se ofrece un incentivo: las políticas de Google prohíben pedir reseñas positivas de forma selectiva.</p><p>Primero se resuelve la fricción; la invitación va después, en el momento justo.</p></div></details>`;
+    const reviews = elegiblesResena();
+    const reviewBody = reviews.length ? limitedList(reviews, item => `<div class="crm2-qitem">${row(item.nombre, item.rubro,
+      item.ejemplo ? 'Cuenta de ejemplo' : 'Servicio entregado', `data-c2="open-account" data-id="${esc(item.cuentaId)}"`, 'Invitación disponible')}
+      ${tareaBtn('resena', item.cuentaId, 'Preparar invitación')}</div>`, 'Ver otras cuentas elegibles', 4)
+      : empty('Sin invitaciones pendientes', 'Se necesita una entrega registrada y el permiso correspondiente.');
+    const resenasBody = resenas.length ? `<div class="crm2-list">${resenas.map(item => row(item.nombre,
+      canalTexto(item.canal), fechaCorta(item.ts) + (item.ejemplo ? ' · ejemplo' : ''),
+      `data-c2="open-account" data-id="${esc(item.cuentaId)}"`, item.estado === 'vista-previa' ? 'Vista previa' : 'Invitación registrada')).join('')}</div>`
+      : empty('Sin invitaciones registradas', 'Aquí verás el historial cuando quede registrada una invitación.');
+    const promotorBody = promotores.filter(item => !item.referido).map(item => `<div class="crm2-qitem">${row(item.nombre, item.rubro, '',
+      `data-c2="open-account" data-id="${esc(item.cuentaId)}"`, item.ejemplo ? 'Ejemplo' : 'Recomendación pendiente')}
+      ${tareaBtn('referido', item.cuentaId, 'Invitar a recomendar')}</div>`).join('');
+    return block(`Referidos${referidos.length ? ` · ${referidos.length}` : ''}`, '', refBody, 'crm2-block--cola crm2-referrals-list')
+      + block('Invitaciones a reseña', 'La invitación depende de la entrega y el permiso. La nota de satisfacción no interviene.', reviewBody, 'crm2-review-list')
+      + `<details class="crm2-fold"><summary>Ver historial de invitaciones a reseña</summary><div class="crm2-fold-body">${resenasBody}</div></details>`
+      + (promotorBody ? `<details class="crm2-fold"><summary>Ver invitaciones a recomendar otro negocio</summary><div class="crm2-fold-body">${promotorBody}</div></details>` : '');
   }
   function recortaTexto(texto, max = 120) { const value = String(texto ?? '').replace(/\s+/g, ' ').trim(); return value.length > max ? value.slice(0, max - 1) + '…' : value; }
 
@@ -1001,11 +1033,18 @@
     const rows = sortedNewest(leads()).slice(0,4).map(lead => row(contactName(lead), `${companyName(lead)} · ${sourceOf(lead)}`, `${interestLabel(lead)} interés · ${scoreValue(lead)?.puntaje ?? 0}/100 valor`, `data-c2="open-lead" data-id="${esc(lead.id)}"`, 'Dos ejes')).join('');
     const nps = npsSummary();
     const npsValor = nps.n ? `${nps.nps > 0 ? '+' : ''}${nps.nps}` : 'Pendiente';
-    const npsBody = `<div class="crm2-kpi-strip crm2-kpi-strip--uno" role="list"><article class="crm2-kpi" role="listitem"><span>NPS · recomendación</span><b>${esc(npsValor)}</b><small>${nps.n ? `Meta 52 · ${nps.promoters} promotor(es), ${nps.passives} pasivo(s) y ${nps.detractors} detractor(es) de ${nps.n} respuesta(s)` : 'Se obtiene con la encuesta del portal · meta 52'}</small></article></div>
-      <details class="crm2-fold"><summary>¿Qué significa el NPS?</summary><div class="crm2-fold-body"><p>Es el porcentaje de promotores (9-10) menos el porcentaje de detractores (0-6) sobre las respuestas válidas. Los pasivos (7-8) no suman ni restan.</p><p>Se mide en dos momentos: después de la primera entrega y después de cada recompra. Las respuestas y las ayudas se gestionan en <a href="#R18" data-c2-go="R18">Postventa</a> de Marketing.</p><p class="crm2-small-note">Los ejemplos rotulados no suman al indicador; solo cuentan las respuestas del portal.</p></div></details>`;
-    return block('NPS · promotores menos detractores', '', npsBody)
-      + block('Meta editable', 'El valor monetario queda vacío hasta que Jefatura registre el objetivo aprobado.', saveMetaForm())
-      + block('Canales y oportunidades', 'Origen y actividad del contacto ayudan a distribuir la atención.', `<div class="crm2-list">${rows || empty('Sin contactos','')}</div>`);
+    const goal = Number(appState().goalSales);
+    const metrics = [
+      ['Ventas netas · 90 días', money(salesInPeriod()), 'Datos del prototipo'],
+      ['Meta de ventas', goal > 0 ? money(goal) : 'Sin registrar', 'Objetivo editable por Jefatura'],
+      ['NPS · recomendación', npsValor, nps.n ? `Meta 52 · ${nps.n} respuestas válidas` : 'Encuesta del portal · meta 52']
+    ];
+    const npsBody = `<div class="crm2-kpi-strip" role="list">${metrics.map(([label, value, detail]) =>
+      `<article class="crm2-kpi" role="listitem"><span>${esc(label)}</span><b>${esc(value)}</b><small>${esc(detail)}</small></article>`).join('')}</div>
+      <details class="crm2-fold"><summary>¿Qué significa el NPS?</summary><div class="crm2-fold-body"><p>Es el porcentaje de promotores (9-10) menos el porcentaje de detractores (0-6) sobre las respuestas válidas. Los pasivos (7-8) no suman ni restan.</p><p>Se mide en dos momentos: después de la primera entrega y después de cada recompra. Las respuestas y las ayudas se gestionan en la sección Postventa del equipo de Marketing.</p><p class="crm2-small-note">Los ejemplos rotulados no suman al indicador; solo cuentan las respuestas del portal.</p></div></details>`;
+    return block('Indicadores principales', '', npsBody)
+      + block('Meta comercial', '', saveMetaForm())
+      + `<details class="crm2-fold"><summary>Ver canales y oportunidades</summary><div class="crm2-fold-body crm2-list">${rows || empty('Sin contactos','')}</div></details>`;
   }
   function managerTeam() {
     const countByRole = (role) => role === 'ventas' ? leads().length : role === 'marketing' ? leadsReady().length : pendingApprovals().length;
@@ -1173,7 +1212,7 @@
   }
 
   function openQuoteDialog(id) {
-    const item = leadById(id) || currentState().lead || leads()[0];
+    const item = id ? leadById(id) : currentState().lead || leads()[0];
     if (!item) { toast('No se puede preparar la propuesta','Selecciona un contacto primero.'); return; }
     quoteWizard = { leadId:item.id, step:1, channel:'mensaje', focus:document.activeElement };
     const dialog = root()?.querySelector('[data-quote-dialog]');
@@ -1260,12 +1299,21 @@
     managerOperations: ['Abrir el primer caso', 'open-first']
   };
   function principalCta(pageName, role, content) {
+    const support = /data-crm-agente-tarea="detractor"/.test(content);
+    if (pageName === 'salesToday') return passedLeads().length || /data-crm-agente-tarea="contactar"/.test(content)
+      ? primary('Atender el siguiente', 'first-sales-contact') : '';
+    if (pageName === 'marketingToday') return support ? primary('Responder primera incidencia', 'first-support')
+      : /data-c2="open-lead"/.test(content) ? primary('Revisar el primer lead', 'first-marketing-lead') : '';
+    if (pageName === 'marketingPostventa') return support ? primary('Responder primera incidencia', 'first-support') : '';
+    if (pageName === 'marketingReferrals') return referidosPostventa().length ? primary('Revisar el primer referido', 'first-referral') : '';
+    if (pageName === 'managerGoals') return primary('Editar meta comercial', 'focus-goal');
     const cfg = PRINCIPAL[pageName];
     if (!cfg) return '';
     const [label, kind] = cfg;
     if (kind === 'open-first' && !/data-c2="(open-lead|open-account|review-approval)"/.test(content)) return '';
     if (kind === 'focus-first' && !/data-approval=/.test(content)) return '';
-    if (kind === 'draft') return Object.keys(D.SEGMENT_CONTENT || {}).length ? primary(appState().marketingDraft ? 'Generar otro borrador' : label, 'generate-marketing-draft') : '';
+    if (kind === 'draft') return !appState().vistaMedios && Object.keys(D.SEGMENT_CONTENT || {}).length
+      ? primary(appState().marketingDraft ? 'Generar otro borrador' : label, 'generate-marketing-draft') : '';
     if (kind.startsWith('go:')) return `<button type="button" class="crm2-btn crm2-btn--primary" data-c2-go="${kind.slice(3)}">${esc(label)}</button>`;
     // Tarea C-J1 (panel general): el CTA principal de Hoy de Jefatura es el cierre de esa tarea.
     return primary(label, kind);
@@ -1342,6 +1390,9 @@
   function render() {
     const host = root();
     if (!host) return;
+    const focused = document.activeElement;
+    const focusedHeading = focused?.matches('#crm-v2-root .crm2-page-head h1');
+    const focusedReviews = focused?.matches('#crm-v2-root .crm2-review-list h2');
     if (!active()) { host.hidden = true; document.body.classList.remove('crm-v2-active'); return; }
     host.hidden = false;
     document.body.classList.add('crm-v2-active');
@@ -1359,6 +1410,16 @@
     bindQuoteDialog();
     if (host.querySelector('[data-c2-search]') && searchValue) host.querySelector('[data-c2-search]').value = searchValue;
     showToast();
+    const focusSelector = route === 'R19' && (focusReviews || focusedReviews) ? '.crm2-review-list h2'
+      : route === 'R04' && (focusDetailFromSearch || focusedHeading) ? '.crm2-page-head h1' : '';
+    if (focusSelector) {
+      focusReviews = focusDetailFromSearch = false;
+      requestAnimationFrame(() => {
+        if (localRoute() !== route) return;
+        const heading = host.querySelector(focusSelector);
+        if (heading) { heading.tabIndex = -1; heading.focus(); }
+      });
+    }
     if (route === 'R04' && reviewPermissionOnDetail) {
       requestAnimationFrame(() => {
         if (!reviewPermissionOnDetail || localRoute() !== 'R04') return;
@@ -1390,6 +1451,7 @@
     postventa: {
       detractores: detractoresPostventa,
       promotores: promotoresPostventa,
+      elegiblesResena,
       referidos: referidosPostventa,
       resenas: resenasPostventa,
       respuestas: ultimaRespuestaPorCuenta,
@@ -1403,13 +1465,13 @@
     const dialog = root()?.querySelector('[data-quote-dialog]');
     if (!dialog || dialog.dataset.bound === 'true') return;
     dialog.dataset.bound = 'true';
-    dialog.addEventListener('cancel', event => { quoteWizard = null; });
+    // El evento close también se ejecuta al cancelar con Escape; ahí se recupera el foco.
     dialog.addEventListener('close', () => { const focus = quoteWizard?.focus; quoteWizard = null; focus?.focus?.(); });
     dialog.addEventListener('click', event => {
       if (event.target === dialog) dialog.close();
       const button = event.target.closest('[data-c2]');
       if (!button) return;
-      if (button.dataset.c2 === 'close-dialog') { dialog.close(); quoteWizard = null; }
+      if (button.dataset.c2 === 'close-dialog') dialog.close();
       if (button.dataset.c2 === 'quote-next') { quoteWizard.step = Math.min(3, quoteWizard.step + 1); renderQuoteStep(dialog); dialog.querySelector('[data-quote-actions] button:last-child')?.focus(); }
       if (button.dataset.c2 === 'quote-back') { quoteWizard.step = Math.max(1, quoteWizard.step - 1); renderQuoteStep(dialog); dialog.querySelector('[data-quote-actions] button:last-child')?.focus(); }
       if (button.dataset.c2 === 'quote-send') saveQuote();
@@ -1589,7 +1651,7 @@
   }
 
   function detailOpen(id, type, returnRoute) {
-    const back = returnRoute || localRoute();
+    const back = returnRoute || (localRoute() === 'R04' ? appState().returnRoute || homeFor(currentState().role) : localRoute());
     save(crm => { crm.returnRoute = back; crm.selectedLead = type === 'lead' ? id : null; crm.selectedAccount = type === 'account' ? id : null; });
     goto('R04');
   }
@@ -1670,6 +1732,22 @@
     if (action === 'choose-role') { M.setRole(button.dataset.role); goto(homeFor(button.dataset.role)); return; }
     if (action === 'logout') { M.setRole(null); searchValue=''; goto('R00'); return; }
     if (action === 'back') { const dest = appState().returnRoute || homeFor(currentState().role); goto(dest); return; }
+    if (action === 'open-reviews') { focusReviews = true; goto('R19'); return; }
+    if (action === 'focus-goal') {
+      const input = root()?.querySelector('[data-c2-field="goalSales"]');
+      input?.focus();
+      input?.scrollIntoView({ block:'center' });
+      return;
+    }
+    if (action === 'first-support') { root()?.querySelector('[data-crm-agente-tarea="detractor"]')?.click(); return; }
+    if (action === 'first-marketing-lead') { root()?.querySelector('[data-c2="open-lead"]')?.click(); return; }
+    if (action === 'first-referral') { root()?.querySelector('.crm2-referrals-list [data-c2="open-account"]')?.click(); return; }
+    if (action === 'first-sales-contact') {
+      const host = root();
+      (host?.querySelector('.crm2-block--cola [data-crm-agente-tarea="contactar"]') ||
+        host?.querySelector('.crm2-block--cola [data-c2="open-lead"]'))?.click();
+      return;
+    }
     if (action === 'open-first') { root()?.querySelector('.crm2-content > .crm2-block [data-c2^="open-"], .crm2-content > .crm2-block [data-c2="review-approval"]')?.click(); return; }
     if (action === 'focus-first') { const first = root()?.querySelector('[data-approval]'); if (first) { first.scrollIntoView({ block: 'center' }); (first.querySelector('button') || first).focus({ preventScroll: true }); } return; }
     if (action === 'open-lead') { detailOpen(id,'lead'); return; }
@@ -1748,23 +1826,56 @@
       const route = localRoute(); if (route === 'R06' || route === 'R09') { const activeInput = input; render(); const restored=root()?.querySelector(`[data-cac="${activeInput.dataset.cac}"]`); restored?.focus(); }
     }
   }
+  function updateSearch(input) {
+    searchValue = input.value;
+    const host = root();
+    const results = host?.querySelector('[data-c2-search-results]');
+    if (!results) return;
+    const query = searchValue.trim();
+    const list = searchItems(query);
+    results.hidden = !query;
+    results.innerHTML = list.map(item => `<button type="button" data-c2-search-open="${item.type}" data-id="${esc(item.id)}"><b>${esc(item.title)}</b><small>${esc(item.subtitle)}</small></button>`).join('') ||
+      (query ? '<p>Sin coincidencias. Prueba con el nombre del contacto o negocio.</p>' : '');
+    host.querySelector('[data-c2-search-status]').textContent = query ? `${list.length} coincidencias visibles` : '';
+  }
   function onInput(event) {
     const input = event.target;
-    if (input.matches('[data-c2-search]')) {
-      searchValue = input.value;
-      const results = root()?.querySelector('[data-c2-search-results]');
-      if (!results) return;
-      const list = searchItems(searchValue);
-      results.hidden = !searchValue.trim();
-      results.innerHTML = list.map(item=>`<button type="button" data-c2-search-open="${item.type}" data-id="${esc(item.id)}"><b>${esc(item.title)}</b><small>${esc(item.subtitle)}</small></button>`).join('') || (searchValue.trim() ? '<p>No se encontraron coincidencias.</p>' : '');
-    }
+    if (input.matches('[data-c2-search]')) updateSearch(input);
     if (input.matches('[data-approval-note]')) input.setAttribute('value',input.value);
+  }
+  function onSearchKey(event) {
+    if (!event.target.closest('.crm2-search-wrap')) return;
+    const target = event.target;
+    const host = root();
+    const input = host?.querySelector('[data-c2-search]');
+    const results = host?.querySelector('[data-c2-search-results]');
+    if (!input || !results) return;
+    if (event.key === 'Escape' && !results.hidden) {
+      event.preventDefault();
+      results.hidden = true;
+      input.focus();
+      return;
+    }
+    if (results.hidden || !['ArrowDown','ArrowUp','Enter'].includes(event.key)) return;
+    const buttons = [...results.querySelectorAll('button')];
+    if (!buttons.length) return;
+    if (event.key === 'Enter') {
+      if (target === input && buttons.length === 1) { event.preventDefault(); buttons[0].click(); }
+      return;
+    }
+    event.preventDefault();
+    const index = buttons.indexOf(target);
+    const next = target === input ? (event.key === 'ArrowDown' ? buttons[0] : buttons.at(-1))
+      : event.key === 'ArrowDown' ? buttons[index+1] || input : buttons[index-1] || input;
+    next.focus();
   }
   function onSubmit(event) { event.preventDefault(); }
   function onRootClick(event) {
     const result = event.target.closest('[data-c2-search-open]');
     if (!result) return;
     event.preventDefault();
+    searchValue = '';
+    focusDetailFromSearch = true;
     detailOpen(result.dataset.id,result.dataset.c2SearchOpen);
   }
   function boot() {
@@ -1777,6 +1888,7 @@
       host.addEventListener('click', onClick);
       host.addEventListener('click', onRootClick);
       host.addEventListener('input', onInput);
+      host.addEventListener('keydown', onSearchKey);
       host.addEventListener('change', onChange);
       host.addEventListener('submit', onSubmit);
     }

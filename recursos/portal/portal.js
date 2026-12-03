@@ -48,7 +48,7 @@
   var ICONOS_CANALES = { google:'★', whatsapp:'↗', linkedin:'▤', instagram:'▧', referido:'✉' };
 
   var st = {
-    tab: 'pedido',
+    tab: new URLSearchParams(location.search).get('panel') === 'repetir' && location.hash.startsWith('#C09') ? 'repetir' : 'pedido',
     etapa: null,
     dialogo: false,
     rapida: null,
@@ -355,7 +355,7 @@
     return '<nav id="portal-tabs" class="mp-tabs" role="tablist" aria-label="Secciones de tu portal">' +
       TABS.map(function (t) {
         var activa = st.tab === t.id;
-        return '<button type="button" role="tab" id="mp-tab-' + t.id + '" class="mp-tab' + (activa ? ' is-activa' : '') + '" data-portal-tab="' + t.id + '" aria-selected="' + (activa ? 'true' : 'false') + '" aria-controls="mp-panel-' + t.id + '">' + esc(t.t) + '</button>';
+        return '<button type="button" role="tab" id="mp-tab-' + t.id + '" class="mp-tab' + (activa ? ' is-activa' : '') + '" data-portal-tab="' + t.id + '" aria-selected="' + (activa ? 'true' : 'false') + '" tabindex="' + (activa ? '0' : '-1') + '" aria-controls="mp-panel-' + t.id + '">' + esc(t.t) + '</button>';
       }).join('') + '</nav>';
   }
   function avisosYErrores(tab) {
@@ -564,6 +564,21 @@
       '<label class="mp-cant"><span>Cantidad de ' + esc(l.t) + '</span><input type="number" name="q-' + esc(k) + '" min="0" max="20" step="1" inputmode="numeric" value="' + esc(qty) + '"></label>' +
       '</div>';
   }
+  function resumenCalculado() {
+    if (new URLSearchParams(location.search).get('panel') !== 'repetir') return '';
+    try {
+      var estimate = JSON.parse(sessionStorage.getItem('marley_calculadora_reposicion_v1'));
+      var age = Date.now() - estimate?.created;
+      if (!Number.isFinite(age) || age < 0 || age > 30 * 60 * 1000 ||
+          ![estimate?.kilograms, estimate?.bags, estimate?.bagGrams].every(value => Number.isFinite(value) && value > 0)) return '';
+      var fmtQty = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2 });
+      return '<p class="mc-consumo-contexto">Tu cálculo para un mes: <strong>' + esc(fmtQty.format(estimate.kilograms)) +
+        ' kg de café</strong> (' + esc(fmtQty.format(estimate.bags)) + ' bolsas de ' + esc(fmtQty.format(estimate.bagGrams)) +
+        ' g). Revisa cuánto tienes antes de ajustar el pedido.</p>';
+    } catch {
+      return '';
+    }
+  }
   function panelRepetir(x) {
     var p = x.p;
     var cab = '<header class="mp-cabeza-panel">' +
@@ -604,6 +619,8 @@
       cab + '<p class="mp-lead">Cambia las cantidades si quieres. Con 0 quitas un producto.</p></header>' +
       avisosYErrores('repetir') +
       ctaRep +
+      '<a class="mp-link mc-calculadora-link" href="calculadora.html?desde=portal" data-evt="calculator_open">Calcular cuánto café reponer</a>' +
+      resumenCalculado() +
       '<form id="mp-form-repetir" class="mp-form" data-mp-form="repetir" aria-label="Cantidades de tu repetición">' +
       '<div class="mp-bloque"><h3 class="mp-h3">Tus productos</h3>' + (filas ? '<div class="mp-lineas">' + filas + '</div>' : '<p class="mp-fino">Agrega al menos un producto para repetir tu pedido.</p>') + '</div>' +
       '</form>' +
@@ -653,20 +670,21 @@
     var respuestaEquipo = x.s.crm2?.postventaGestion?.ayudas?.[x.c.accountId] || x.s.crm2?.postventaGestion?.ayudas?.[x.s.lead?.id];
     var rapidas = chipsRapidas('ayuda');
     var respuesta = st.textoRapida || '';
-    var estadoCaso = caso ? '<div class="mp-tarjeta" role="status"><p class="mp-kicker">Tu caso</p><p><b>Caso abierto · ' + esc(caso.type) + '</b></p><p class="mp-fino">Estado: recibido. Una persona de Soporte te contactará; el estado se actualiza aquí.' + (mensajes ? ' Mensajes enviados: ' + mensajes + '.' : '') + '</p></div>' : '';
+    var estadoCaso = caso ? '<div class="mp-tarjeta"><h3>Tu solicitud de ayuda</h3><p><b>' + (respuestaEquipo?.respuesta ? 'Respondida' : 'Recibida') + ' · ' + esc(caso.type) + '</b></p>' +
+      (mensajes ? '<p class="mp-fino">Mensajes adicionales: ' + mensajes + '.</p>' : '') + '</div>' : '';
     var guia = buyerGuia(x.comp, 'guia-cuidado-maquina.html');
     return '<section id="mp-panel-ayuda" class="mp-panel" role="tabpanel" aria-labelledby="mp-tab-ayuda" data-portal-panel="ayuda">' +
       '<header class="mp-cabeza-panel">' +
       '<h2 class="mp-h2" data-vida="titulo">¿En qué te ayudamos?</h2>' +
-      '<p class="mp-lead">Cuéntanos qué pasa. Si es urgente, pide hablar con una persona de Soporte.</p></header>' +
+      '<p class="mp-lead">Cuéntanos qué pasa y revisa aquí el estado de tu solicitud.</p></header>' +
       avisosYErrores('ayuda') +
-      '<div class="mp-accion"><button type="submit" form="mp-form-ayuda" class="mp-btn mp-btn--primario" data-cta-principal="ayuda-enviar" data-cierra-tarea="T6" data-evt="ayuda_enviar">Enviar</button></div>' +
       '<form id="mp-form-ayuda" class="mp-form mp-bloque" data-mp-form="ayuda" aria-label="Pedir ayuda">' +
       '<label class="mp-campo"><span>¿Qué tipo de ayuda necesitas?</span><select name="type" required>' +
       '<option value="">Elige una opción</option>' +
       MOTIVOS.map(function (m) { return '<option value="' + esc(m) + '"' + (f.type === m ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') +
       '</select></label>' +
       '<label class="mp-campo"><span>Cuéntanos qué pasa</span><textarea name="detail" rows="3" minlength="3" maxlength="600" required>' + esc(f.detail || '') + '</textarea></label>' +
+      '<div class="mp-accion"><button type="submit" class="mp-btn mp-btn--primario" data-cta-principal="ayuda-enviar" data-cierra-tarea="T6" data-evt="ayuda_enviar">' + (caso ? 'Enviar mensaje al caso' : 'Enviar solicitud de ayuda') + '</button></div>' +
       '</form>' +
       estadoCaso +
       (respuestaEquipo?.respuesta ? '<section class="mp-tarjeta"><h3>Respuesta de postventa</h3><p>' + esc(respuestaEquipo.respuesta) + '</p></section>' : '') +
@@ -677,8 +695,8 @@
       // DS5: la guía es contenido secundario de la pestaña; se pliega para no pasar el alto máximo en celular.
       '<details class="mp-tarjeta mp-guia"><summary class="mp-guia-resumen"><span class="mp-guia-t">Ver la guía de cuidado de tu máquina</span></summary>' +
       '<div class="mp-guia-cuerpo"><p class="mp-fino">Qué revisar, cómo pedir ayuda y los datos de tu máquina.</p>' +
-      '<a class="mp-btn mp-btn--sec" href="' + esc(guia) + '" data-lead-magnet="guia-cuidado" data-evt="ayuda_guia_cuidado">Abrir la guía de cuidado</a></div></details>' +
-      '<div class="mp-espaciador" aria-hidden="true"></div><div class="mp-cierre"><button type="submit" form="mp-form-ayuda" class="mp-btn mp-btn--primario" data-cta-principal="ayuda-enviar" data-cierra-tarea="T6" data-evt="ayuda_enviar">Enviar</button></div>' +
+      '<a class="mp-btn mp-btn--sec" href="' + esc(guia) + '" data-lead-magnet="guia-cuidado" data-evt="ayuda_guia_cuidado">Abrir la guía de cuidado</a>' +
+      '<a class="mp-link mc-calculadora-link" href="captacion/contenidos/index.html" data-evt="lab_open">Explorar Marley Lab</a></div></details>' +
       '</section>';
   }
   function buyerGuia(comp, archivo) {
@@ -777,10 +795,11 @@
 
   /* ---------- render ---------- */
   function paneles(x) {
-    if (st.tab === 'repetir') { return panelRepetir(x); }
-    if (st.tab === 'ayuda') { return panelAyuda(x); }
-    if (st.tab === 'recomendar') { return panelRecomendar(x); }
-    return panelPedido(x);
+    var panels = { pedido: panelPedido, repetir: panelRepetir, ayuda: panelAyuda, recomendar: panelRecomendar };
+    return TABS.map(function (tab) {
+      if (tab.id === st.tab) return panels[tab.id](x);
+      return '<section id="mp-panel-' + tab.id + '" role="tabpanel" aria-labelledby="mp-tab-' + tab.id + '" hidden></section>';
+    }).join('');
   }
   function renderLocal() {
     /* Solo se pinta en el contenedor vigente: si la app ya lo reemplazó, el gancho de C09 monta el nuevo. */
@@ -959,8 +978,9 @@
     var tipo = form.elements.type ? form.elements.type.value : '';
     var detalle = form.elements.detail ? String(form.elements.detail.value || '').trim() : '';
     if (!tipo || detalle.length < 3) {
-      st.errores.ayuda = 'Elige un tipo de ayuda y cuéntanos qué pasa en al menos 3 letras.';
+      st.errores.ayuda = !tipo ? 'Elige el tipo de ayuda que necesitas.' : 'Escribe un poco más para que podamos entender qué pasó.';
       renderLocal();
+      st.host?.querySelector('#mp-form-ayuda [name="' + (!tipo ? 'type' : 'detail') + '"]')?.focus();
       return;
     }
     mutar(function (s) {
@@ -979,7 +999,7 @@
     });
     st.formularios.ayuda = {};
     st.errores = {};
-    st.aviso = { tab: 'ayuda', texto: 'Recibimos tu consulta. Una persona de Soporte la revisa; el estado se actualiza aquí.' };
+    st.aviso = { tab: 'ayuda', texto: 'Solicitud actualizada en esta prueba. Aquí puedes seguir su estado.' };
     refresh();
   }
   function datosRecomendar(form) {
@@ -1312,6 +1332,15 @@
     }
   }
   function onKey(ev) {
+    var tab = ev.target.closest('#portal-tabs [role="tab"]');
+    if (tab && ['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(ev.key)) {
+      ev.preventDefault();
+      var index = TABS.findIndex(function (item) { return item.id === tab.dataset.portalTab; });
+      var next = ev.key === 'Home' ? 0 : ev.key === 'End' ? TABS.length - 1 :
+        (index + (ev.key === 'ArrowRight' ? 1 : -1) + TABS.length) % TABS.length;
+      setTab(TABS[next].id);
+      return;
+    }
     if (!st.dialogo) { return; }
     if (ev.key === 'Escape') { ev.preventDefault(); cerrarDialogo(); return; }
     if (ev.key !== 'Tab' || !st.host) { return; }

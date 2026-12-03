@@ -637,8 +637,9 @@
       return;
     }
     const tablero = construir(rol, ruta);
-    const html = ruta === 'R01' || ruta === 'R11'
-      ? '<details class="crm2-fold crm2-tablero-fold"><summary>Metas e indicadores</summary>' + tablero + '</details>'
+    const html = ['R01','R06','R11'].includes(ruta)
+      ? '<details class="crm2-fold crm2-tablero-fold"><summary>' +
+        (ruta === 'R06' ? 'Ver indicadores, fuentes y fórmulas' : 'Metas e indicadores') + '</summary>' + tablero + '</details>'
       : tablero;
     const cierre = contenido.querySelector(':scope > .crm2-cierre');
     if (cierre) cierre.insertAdjacentHTML('beforebegin', html);

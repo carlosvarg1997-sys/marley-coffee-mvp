@@ -41,7 +41,9 @@
 .cmp-total-bar { margin: 0; padding: 12px; border-top: 3px solid #f2cb00; font-size: 16px; }
 .cmp-form { display: grid; gap: 14px; padding: 20px; border: 2px solid #161616; }
 .cmp-form label { display: grid; gap: 6px; font-size: 14px; font-weight: 700; }
-.cmp-form input:not([type="checkbox"]) { box-sizing: border-box; min-height: 44px; padding: 10px 12px; font: inherit; font-size: 16px; font-weight: 400; border: 2px solid #161616; }
+.cmp-form :is(input:not([type="checkbox"]), select) { box-sizing: border-box; min-width: 0; min-height: 44px; padding: 10px 12px; font: inherit; font-size: 16px; font-weight: 400; border: 2px solid #161616; }
+.cmp-form .cmp-error:empty { margin: 0; }
+.cmp-form .cmp-acciones { margin: 0; }
 .cmp-form .cmp-check { display: flex; align-items: flex-start; gap: 10px; font-weight: 400; }
 .cmp-form .cmp-check input { width: 22px; height: 22px; margin: 2px 0 0; }
 .cmp-error { min-height: 1em; margin: 0; color: #b00020; font-size: 14px; font-weight: 700; }
@@ -86,19 +88,24 @@ body[data-current="C09"]:has(#portal-host[data-montado]) :is(#m7-launcher, #mcm-
 /* DS4/DS5 · C05: en celular se apila; desde 1024 px la máquina queda a la
    izquierda y el resumen (miniaturas, cantidad, total y acciones) en una
    tarjeta fija a la derecha, visible en la primera pantalla. */
-.cmp-pack, .cmp-pack-main { min-width: 0; display: grid; gap: 24px; }
+.cmp-pack { min-width: 0; display: grid; gap: 20px; }
+.cmp-pack > .cmp-maquina { grid-area: maquina; }
+.cmp-pack > #pack-resumen { grid-area: resumen; }
+.cmp-pack-scene-group { grid-area: escena; min-width: 0; }
+.cmp-pack-meta { grid-area: detalle; min-width: 0; display: grid; align-content: start; gap: 10px; }
+.cmp-pack { grid-template-areas: "maquina" "resumen" "escena" "detalle"; }
 .cmp-pack-card { min-width: 0; display: grid; gap: 16px; align-content: start; }
 .cmp-acciones--pack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .cmp-acciones--pack .m5-btn { width: 100%; justify-content: center; }
-/* En celular se conserva el orden de siempre: primero ver, después aceptar. */
 @media (max-width: 1023px) {
-  body[data-current="C05"] #app .cmp-acciones--pack .mc-btn--main { order: 0; }
-  body[data-current="C05"] #app .cmp-acciones--pack .mc-btn--sec { order: -1; }
+  body[data-current="C05"] #app .cmp-pack-wrap { gap: 16px; }
+  body[data-current="C05"] #app .cmp-pack > .cmp-maquina { margin: 0; }
+  body[data-current="C05"] #app .cmp-pack-scene-group .mc-pack-scene { margin-top: 0; }
 }
 @media (min-width: 1024px) {
   body[data-current="C05"] #app .cmp-pack-wrap { max-width: 1080px; }
   body[data-current="C05"] #app .cmp-pack { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; gap: 24px; }
-  body[data-current="C05"] #app .cmp-pack-main { gap: 24px; }
+  body[data-current="C05"] #app .cmp-pack { grid-template-areas: "maquina resumen" "escena detalle"; }
   /* DS5: sin `position: sticky` (la prueba A1 la cuenta como capa que tapa);
      la tarjeta queda arriba de su columna y el total se ve en la primera pantalla. */
   body[data-current="C05"] #app #pack-resumen.cmp-pack-card {

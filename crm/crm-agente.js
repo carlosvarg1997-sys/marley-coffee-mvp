@@ -313,7 +313,7 @@
   function sugerenciaTexto(rol) {
     const l = leadFoco(rol) || leadPrioritario();
     const nombre = l ? empresaDe(l) : 'este lead';
-    if (rol === 'marketing') return ['¿Qué detractores tengo?', 'Pide reseña a los promotores', '¿Qué referidos llegaron?', `¿Qué cotizó ${nombre}?`];
+    if (rol === 'marketing') return ['¿Qué detractores tengo?', 'Ver cuentas elegibles para reseña', '¿Qué referidos llegaron?', `¿Qué cotizó ${nombre}?`];
     if (rol === 'ventas') return ['Resume mi día', '¿Qué cuentas toca reponer?', `Prepara la propuesta de ${nombre}`, `Agenda una visita con ${nombre}`];
     const pend = aprobacionesPendientes()[0];
     return ['¿Qué espera mi aprobación?', '¿Cómo vamos con las metas?', pend ? `Aprueba ${esReferido(pend) ? 'el referido' : 'la propuesta'} de ${nombreItem(pend)}` : 'Aprueba la propuesta especial'];
@@ -472,7 +472,18 @@
       : `<p class="crm-agente-nota">${b.estado === 'enviado' ? `Enviado por ${esc(CANAL[b.canal] || b.canal)} (simulado) · aprobó ${esc(userDe('marketing'))} · ${esc(hora(b.enviadoAt))}` : 'Descartado por Marketing; no se envió nada.'}</p><p class="crm-agente-texto-fijo">${esc(b.texto)}</p>`;
     return tarjeta('Mensaje para el lead · aprobación de Marketing', cuerpo, `crm-agente-borrador ${cerrado ? 'is-' + b.estado : ''}`).replace('<section ', `<section data-crm-agente-borrador="${esc(b.id)}" `);
   }
+  function eligioMaquina(l, estado) {
+    return Boolean(l.senales?.sabeMaquina || (estado.lead?.id === l.id && estado.compra?.origen === 'sabe-maquina'));
+  }
+  function volumenDeclarado(l, estado) {
+    const actual = estado.lead?.id === l.id;
+    const declarado = actual && estado.diag?.touched?.volumen;
+    if (actual && eligioMaquina(l, estado) && !declarado) return null;
+    return l.volumen || (declarado ? estado.answers?.volumen : null);
+  }
   function htmlCotizacion(rol, l) {
+    const estado = est();
+    const volumen = volumenDeclarado(l, estado);
     const cot = cotizacionDe(l), iv = interesDe(l), vv = valorDe(l);
     const mql = criteriosMql(l), msgs = mensajesDe(l), dudas = dudasDe(msgs), act = actividadDe(l);
     const montos = rol !== 'marketing';
@@ -484,7 +495,8 @@
         filas([
           ['Máquina', cot.maquina],
           ...(cot.total != null ? [['Total neto referencial', money(cot.total) + ' + IVA']] : []),
-          ['Modo y consumo', `${cot.modo || 'Comodato'} · ${cot.tazas ? cot.tazas + ' tazas al día' : 'consumo por confirmar'} · ${cot.dias || 26} días`],
+          ...(eligioMaquina(l, estado) ? [['Elección', 'Máquina elegida por el cliente' + (volumen ? '' : ' · consumo por validar')]] : []),
+          ['Modo y consumo', `${cot.modo || 'Comodato'} · ${cot.tazas ? cot.tazas + ' tazas al día' + (volumen ? '' : ' estimadas') : 'consumo por confirmar'} · ${cot.dias || 26} días`],
           ['Servicios', (cot.servicios || []).length ? cot.servicios.join(', ') : 'Sin servicios extra'],
           ['Carga base de referencia', cot.cargaBase ? money(cot.cargaBase) : 'Por confirmar'],
           ['Mensualidad', 'Por confirmar con Ventas (sin cierre de precio)'],
@@ -497,7 +509,7 @@
         <div class="crm-agente-puntaje"><b>${Number(iv.puntaje || 0)}<small>/100</small></b><span>Interés · señales de compra</span><ul>${porqueI || '<li>Sin señales registradas.</li>'}</ul></div>
         <div class="crm-agente-puntaje"><b>${Number(vv.puntaje || 0)}<small>/100</small></b><span>Valor esperado · tazas, rubro, zona</span><ul>${porqueV || '<li>Sin detalle de valor.</li>'}</ul></div>
       </div>`;
-    const origen = filas([['Origen', origenDe(l)], ['Campaña', campanaDe(l)], ['Pieza', piezaDe(l)], ['Permiso', PERMISO_TXT[permisoDe(l)]], ['Comuna y rubro', `${l.comuna || 'Comuna sin dato'} · ${l.business || 'Rubro sin dato'}`], ['Volumen declarado', l.volumen || est().answers?.volumen || 'Sin dato']]);
+    const origen = filas([['Origen', origenDe(l)], ['Campaña', campanaDe(l)], ['Pieza', piezaDe(l)], ['Permiso', PERMISO_TXT[permisoDe(l)]], ['Comuna y rubro', `${l.comuna || 'Comuna sin dato'} · ${l.business || 'Rubro sin dato'}`], ['Volumen declarado', volumen || 'Por confirmar']]);
     const sitio = act.length ? `<ul class="crm-agente-lista">${act.slice(0, 6).map(a => `<li>${esc(a.texto)}${a.pts != null ? ` <small>+${esc(a.pts)} pts</small>` : ''}</li>`).join('')}</ul>` : '<p>Sin actividad registrada en el sitio.</p>';
     const chatWeb = msgs.filter(m => m.canal === 'web' && m.rol !== 'sistema').slice(-4);
     const chat = chatWeb.length ? `<ul class="crm-agente-chat">${chatWeb.map(m => `<li><b>${esc(ROL_TXT[m.rol] || m.rol)}</b> ${esc(recorta(m.texto, 160))}</li>`).join('')}</ul>` : '<p>Sin conversación en el chat del portal.</p>';
@@ -725,26 +737,25 @@
   // ---------- Respuestas de postventa, recomendados, reposición y metas (contrato 26-nov) ----------
   // El agente lee los mismos datos y ejemplos que la pestaña del rol; si no hay datos, lo dice y ofrece la acción útil.
   const pvApi = () => window.MarleyCRM2?.postventa || null;
+  const puedeInvitarResena = id => (pvApi()?.elegiblesResena?.() || []).some(item => String(item.cuentaId) === String(id));
   const crmApi = () => window.MarleyCRM2 || null;
   function htmlDetractores() {
     const lista = (pvApi()?.detractores?.() || []).filter(item => !item.resuelto);
-    if (!lista.length) return tarjeta('Sin detractores pendientes', '<p>No hay respuestas con NPS de 0 a 6 ni caritas «no contento» esperando respuesta.</p>') + chips(['¿Qué referidos llegaron?', 'Pide reseña a los promotores']) + niveles({ regla: 'Detractor: NPS de 0 a 6 o carita «no contento».', ia: 'Sin casos abiertos en este momento.', persona: 'Marketing revisa la pestaña Postventa.', registro: 'consulta de detractores' });
+    if (!lista.length) return tarjeta('Sin detractores pendientes', '<p>No hay respuestas con NPS de 0 a 6 ni caritas «no contento» esperando respuesta.</p>') + chips(['¿Qué referidos llegaron?', 'Ver cuentas elegibles para reseña']) + niveles({ regla: 'Detractor: NPS de 0 a 6 o carita «no contento».', ia: 'Sin casos abiertos en este momento.', persona: 'Marketing revisa la pestaña Postventa.', registro: 'consulta de detractores' });
     const items = lista.slice(0, 4).map(item => `<li><b>${esc(item.nombre)}</b> <small>NPS ${item.nps ?? 's/n'}/10 · ${esc(item.rubro)}${item.ejemplo ? ' · ejemplo' : ''}</small><p>${esc(recorta(item.abierta || item.ayuda?.resumen || 'Sin comentario registrado.', 120))}</p><button type="button" class="crm-agente-btn crm-agente-btn--mini" data-crm-agente-accion="abrir-tarea" data-tipo="detractor" data-id="${esc(item.cuentaId)}">Responder al detractor</button></li>`).join('');
     return tarjeta(`Detractores por resolver (${lista.length})`, `<ul class="crm-agente-lista crm-agente-pendientes">${items}</ul>`) +
       niveles({ regla: 'Primero se resuelve la fricción; la reseña se invita después y nunca se bloquea.', ia: `Sugiero responder primero a ${lista[0].nombre} (NPS ${lista[0].nps ?? 's/n'}).`, persona: 'Marketing edita y envía la respuesta.', registro: 'consulta de detractores' });
   }
-  function htmlPromotores() {
-    const lista = (pvApi()?.promotores?.() || []).filter(item => !item.resena || !item.referido);
-    if (!lista.length) return tarjeta('Sin promotores por invitar', '<p>Todos los promotores registrados ya tienen su invitación a reseña o referido.</p>') + chips(['¿Qué detractores tengo?', '¿Qué referidos llegaron?']) + niveles({ regla: 'Promotor: NPS de 9 o 10.', ia: 'No queda ninguno sin invitar.', persona: 'Marketing revisa Recomendados.', registro: 'consulta de promotores' });
-    const primero = lista[0];
-    abrirTarea('resena', primero.cuentaId);
-    const otros = lista.slice(1, 4).map(item => `<li><b>${esc(item.nombre)}</b> <small>NPS ${item.nps}/10 · ${esc(item.rubro)}</small></li>`).join('');
-    return tarjeta('Reseña pedida al primer promotor', `<p>Armé la invitación para <b>${esc(primero.nombre)}</b> (NPS ${primero.nps}/10). Edítala y envíala cuando quieras.</p>${otros ? `<p>Quedan ${lista.length - 1} promotor(es) por invitar:</p><ul class="crm-agente-lista">${otros}</ul>` : ''}`) +
-      niveles({ regla: 'Sin incentivos por reseñas y sin bloquear la reseña pública.', ia: 'Elegí al promotor con mayor NPS.', persona: 'Marketing aprueba y envía la invitación.', registro: 'invitación a reseña' });
+  function htmlInvitacionesResena() {
+    const lista = pvApi()?.elegiblesResena?.() || [];
+    if (!lista.length) return tarjeta('Sin invitaciones pendientes', '<p>Las invitaciones se habilitan con una entrega registrada y el permiso correspondiente.</p>') + chips(['¿Qué referidos llegaron?']);
+    const items = lista.slice(0, 5).map(item => `<li><b>${esc(item.nombre)}</b><small>${esc(item.rubro)}${item.ejemplo ? ' · ejemplo' : ''}</small><button type="button" class="crm-agente-btn crm-agente-btn--mini" data-crm-agente-accion="abrir-tarea" data-tipo="resena" data-id="${esc(item.cuentaId)}">Preparar invitación</button></li>`).join('');
+    return tarjeta('Cuentas elegibles para una invitación', `<p>Elige una cuenta para preparar el mensaje.</p><ul class="crm-agente-lista crm-agente-pendientes">${items}</ul>`) +
+      niveles({ regla:'La lista se basa en entrega y permiso, con una invitación por cuenta.', persona:'Marketing elige la cuenta y revisa el borrador.', registro:'consulta de invitaciones a reseña' });
   }
   function htmlReferidos() {
     const lista = pvApi()?.referidos?.() || [];
-    if (!lista.length) return tarjeta('Sin referidos todavía', '<p>Ninguna cuenta recomendó a otro negocio en el registro.</p>') + chips(['¿Qué detractores tengo?', 'Pide reseña a los promotores']) + niveles({ regla: 'El negocio referido decide si quiere cotizar.', ia: 'Sin referidos registrados.', persona: 'Marketing invita a los promotores.', registro: 'consulta de referidos' });
+    if (!lista.length) return tarjeta('Sin referidos todavía', '<p>Ninguna cuenta recomendó a otro negocio en el registro.</p>') + chips(['¿Qué detractores tengo?', 'Ver cuentas elegibles para reseña']) + niveles({ regla: 'El negocio referido decide si quiere cotizar.', ia: 'Sin referidos registrados.', persona: 'Marketing invita a los promotores.', registro: 'consulta de referidos' });
     const items = lista.slice(0, 5).map(item => `<li><b>${esc(item.negocio)}</b> <small>${esc(item.nombre)} lo recomendó · ${esc(item.estado)}${item.ejemplo ? ' · ejemplo' : ''}</small><p>Contacto ${esc(item.contacto)} · permiso ${item.permiso ? 'registrado' : 'por confirmar'}.</p></li>`).join('');
     return tarjeta(`Referidos que llegaron (${lista.length})`, `<ul class="crm-agente-lista">${items}</ul>`) +
       niveles({ regla: 'Solo se contacta al negocio referido con su permiso.', ia: `${lista.filter(item => item.estado === 'enviado').length} esperan revisión.`, persona: 'Marketing confirma el permiso y pasa el lead a Ventas.', registro: 'consulta de referidos' });
@@ -796,7 +807,7 @@
     return { tipo: null };
   }
   const AYUDA = {
-    marketing: 'Puedo mostrar los detractores con su ayuda abierta, pedir reseña a los promotores, listar los referidos que llegaron y decirte qué cotizó un lead, con sus puntajes y su origen.',
+    marketing: 'Puedo mostrar los detractores con su ayuda abierta, preparar invitaciones neutrales a reseña, listar los referidos que llegaron y decirte qué cotizó un lead, con sus puntajes y su origen.',
     ventas: 'Puedo resumir tu día, listar las cuentas que toca reponer, preparar la propuesta de una cuenta y agendar la visita.',
     jefatura: 'Puedo listar lo que espera tu aprobación y mostrarte cómo vamos con las metas, incluido el NPS.'
   };
@@ -822,7 +833,7 @@
       case 'detractores':
         return rol === 'marketing' ? htmlDetractores() : tarjeta('Eso lo ve Marketing', '<p>La postventa, las caritas y el NPS son trabajo de Marketing.</p>') + chips(['Resume mi día']);
       case 'resena':
-        return rol === 'marketing' ? htmlPromotores() : tarjeta('Eso lo hace Marketing', '<p>Pedir reseñas o referidos es del programa de Marketing.</p>') + chips(['Resume mi día']);
+        return rol === 'marketing' ? htmlInvitacionesResena() : tarjeta('Eso lo hace Marketing', '<p>Pedir reseñas o referidos es del programa de Marketing.</p>') + chips(['Resume mi día']);
       case 'referidos':
         return rol === 'marketing' ? htmlReferidos() : tarjeta('Eso lo ve Marketing', '<p>Los referidos y las reseñas se mueven desde Marketing.</p>') + chips(['Resume mi día']);
       case 'metas':
@@ -903,10 +914,10 @@
             niveles({ regla: si ? 'Registro: canal o mensaje de llamada.' : 'Sin pedido de llamada en el registro.', ia: si ? `Sugiero asignar a ${ejecutivoDe(l).name} (zona ${ejecutivoDe(l).zone || 'por comuna'}).` : 'Sin acción sugerida.', persona: 'Marketing decide si lo pasa a Ventas.', registro: 'consulta de ejecutivo' });
         }
         if (intent.tipo === 'volumen') {
-          const vol = l.volumen || est().answers?.volumen;
+          const vol = volumenDeclarado(l, est());
           const cups = (d4().CUPS || {})[vol];
           return tarjeta('Volumen declarado', `<p>${vol ? `${esc(vol)} tazas al día.` : 'Sin volumen declarado.'}${cups ? ` Referencia del cotizador: ${cups} tazas al día.` : ''}</p>`) +
-            niveles({ regla: 'Dato declarado en el registro.', ia: 'Úsalo para calibrar la máquina antes de proponer.', persona: 'Marketing o Ventas confirman el volumen.', registro: 'consulta de volumen' });
+            niveles({ regla: vol ? 'Dato declarado en el registro.' : 'Consumo por confirmar.', ia: vol ? 'Úsalo para calibrar la máquina antes de proponer.' : 'Pregunta cuántas tazas sirven al día.', persona: 'Marketing o Ventas confirman el volumen.', registro: 'consulta de volumen' });
         }
         const msgs = mensajesDe(l), dudas = dudasDe(msgs);
         return tarjeta('Dudas del cliente', dudas.length ? lista(dudas.slice(-5).map(d => esc(recorta(d, 160)))) : '<p>No registra dudas en la conversación.</p>') +
@@ -1397,6 +1408,11 @@
     const info = tipo === 'plan-marketing' ? { key:'', empresa:'Marketing' } : infoDe(refDe(cuentaId));
     if (!info) { PN.hilo.push({ tipo: 'agente', html: tarjeta('Sin cuenta', '<p>No encuentro esa cuenta en el registro. Escribe su nombre o usa un botón de la lista.</p>', 'crm-agente-alerta') }); renderPanel(); return; }
     abrirPanel();
+    if (tipo === 'resena' && !puedeInvitarResena(info.key)) {
+      PN.hilo.push({ tipo:'agente', html:tarjeta('Invitación no disponible','<p>Revisa si hay una entrega, permiso vigente o una invitación anterior.</p>','crm-agente-alerta') });
+      renderPanel();
+      return;
+    }
     const b = { id: uid('BR'), tipo, info, estado: 'editando', maquina: info.maquina, horario: '', destino: 'ventas', destinoNombre: '', usuario: pnUsuario(rol), recado: '', rol };
     if (tipo === 'visita') b.horarios = slotsVisita();
     if (tipo === 'avisar') {
@@ -1408,7 +1424,7 @@
     }
     b.texto = textoInicial(b);
     PN.borradores[b.id] = b;
-    PN.hilo.push({ tipo: 'agente', html: `<p>Armé el borrador de <b>${esc(ETIQ_TAREA[tipo])}</b> con los datos de ${esc(info.empresa)}. Edítalo aquí mismo o pide ajustes: «más corto», «más formal», «más cercano» o «agrega …». «Envíalo» lo manda en segundo plano.</p>` });
+    PN.hilo.push({ tipo: 'agente', html: `<p>Revisa el borrador para <b>${esc(info.empresa)}</b>. Puedes editarlo o pedirme un ajuste antes de confirmar.</p>` });
     PN.hilo.push({ tipo: 'agente', borradorId: b.id });
     mutarAgente(st => anotar(st, rol, 'tarea:' + tipo, `cuenta ${info.empresa}`, 'Borrador armado con los datos de la cuenta', 'ia', 'Agente'));
     renderPanel(); renderLanzador();
@@ -1446,6 +1462,14 @@
     const b = PN.borradores[id];
     if (!b || b.estado !== 'editando' || b.tipo === 'visita' && !b.horario) return;
     const rol = pnRolActual() || 'ventas';
+    const yaEnCurso = b.tipo === 'resena' && Object.values(PN.borradores).some(other =>
+      other !== b && other.tipo === 'resena' && other.info.key === b.info.key && other.estado === 'enviando');
+    if (b.tipo === 'resena' && (rol !== 'marketing' || yaEnCurso || !puedeInvitarResena(b.info.key))) {
+      b.estado = 'bloqueado';
+      avisoPanel('La invitación ya no está disponible. Revisa la elegibilidad de la cuenta.');
+      renderPanel(); renderAviso();
+      return;
+    }
     if (b.tipo === 'correo' || b.tipo === 'contactar') {
       const canal = b.tipo === 'correo' ? 'correo' : 'whatsapp';
       if (!permisoPara(b.info, canal)) {
@@ -1465,7 +1489,7 @@
       }
     }
     b.estado = 'enviando';
-    avisoPanel('Enviando en segundo plano: puedes seguir trabajando.');
+    avisoPanel('Registrando la acción en el prototipo. Puedes seguir trabajando.');
     renderPanel(); renderAviso();
     setTimeout(() => terminarEnvio(id, b), 600 + Math.round(Math.random() * 300));
   }
@@ -1583,6 +1607,7 @@
       });
       marcarEstadoFila(info.key, 'avisar', `Aviso enviado a ${nombreDestino(b.destino)}`);
     }
+    if (esEnvioCliente(b.tipo)) aviso = 'Envío simulado · ' + aviso;
     avisoPanel(aviso);
     // El envío queda a la vista en la línea de tiempo del lead o de la cuenta, sin abrir la ficha.
     const leadEnvio = leadPorId(info.key) || refDe(info.key)?.cuenta || null;
@@ -1682,12 +1707,23 @@
   }
 
   // ----- Pintado -----
+  function esEnvioCliente(tipo) {
+    return ['correo', 'contactar', 'recordatorio', 'resena', 'referido', 'detractor'].includes(tipo);
+  }
   function burbujaBorrador(b) {
     const info = b.info;
     const editable = b.estado === 'editando';
     const canal = b.tipo === 'correo' ? 'correo' : (b.tipo === 'contactar' ? 'whatsapp' : null);
-    const permiso = canal ? (permisoPara(info, canal) ? 'Permiso de ' + (canal === 'correo' ? 'correo' : 'WhatsApp') + ' registrado' : (b.tipo === 'contactar' ? 'Sin permiso de WhatsApp: se envía por el chat del portal' : 'Sin permiso: no se envía')) : 'Nota interna: no sale al cliente';
-    const estadoTxt = { enviando: 'Enviando en segundo plano…', enviado: 'Enviado', bloqueado: 'Bloqueado: falta permiso', descartado: 'Descartado' }[b.estado] || '';
+    const permiso = canal
+      ? (permisoPara(info, canal) ? 'Permiso de ' + (canal === 'correo' ? 'correo' : 'WhatsApp') + ' registrado' :
+        (b.tipo === 'contactar' ? 'Sin permiso de WhatsApp: el contacto se simula en el chat del portal' : 'El correo requiere permiso'))
+      : (esEnvioCliente(b.tipo) ? 'Registro de prueba en el portal de la cuenta' : 'Nota interna del equipo');
+    const accion = {
+      correo: 'Simular envío de correo', contactar: 'Simular contacto', recordatorio: 'Simular recordatorio',
+      resena: 'Simular invitación a reseña', referido: 'Simular invitación a recomendar', detractor: 'Simular respuesta',
+      visita: 'Agendar visita', traspaso: 'Pasar a Ventas', avisar: 'Enviar aviso interno', 'plan-marketing': 'Pedir plan a Marketing'
+    }[b.tipo] || 'Registrar acción';
+    const estadoTxt = { enviando: 'Registrando…', enviado: esEnvioCliente(b.tipo) ? 'Envío simulado registrado' : 'Registrado', bloqueado: 'Bloqueado', descartado: 'Descartado' }[b.estado] || '';
     const cierre = CIERRES[b.tipo] ? ` data-cierra-tarea="${CIERRES[b.tipo]}"` : '';
     const opciones = b.tipo === 'visita' && editable ? `<fieldset class="crm-agente-horarios"><legend>Elige un horario</legend>${b.horarios.map(slot => `<label><input type="radio" name="visita-${esc(b.id)}" data-crm-agente-horario="${esc(b.id)}" value="${esc(slot.iso)}"${b.fecha === slot.iso ? ' checked' : ''}> ${esc(slot.etiqueta)}</label>`).join('')}</fieldset>` : '';
     const para = b.tipo === 'avisar' ? `para ${b.destinoNombre}` : b.tipo === 'traspaso' ? 'para Ventas (resumen editable)' : b.tipo === 'visita' ? `nota interna para ${info.empresa}` : `para ${info.contacto} (${info.empresa})`;
@@ -1702,7 +1738,7 @@
       </div>
       ${opciones}
       <div class="crm-agente-decision">
-        <button type="button" class="crm-agente-btn crm-agente-btn--ok" data-crm-agente-accion="enviar" data-id="${esc(b.id)}"${cierre}${editable && (b.tipo !== 'visita' || b.horario) ? '' : ' disabled'}>${b.tipo === 'visita' ? 'Agendar visita' : 'Enviar'}</button>
+        <button type="button" class="crm-agente-btn crm-agente-btn--ok" data-crm-agente-accion="enviar" data-id="${esc(b.id)}"${cierre}${editable && (b.tipo !== 'visita' || b.horario) ? '' : ' disabled'}>${esc(accion)}</button>
         <button type="button" class="crm-agente-btn" data-crm-agente-accion="descartar" data-id="${esc(b.id)}"${editable ? '' : ' disabled'}>Descartar</button>
         ${estadoTxt ? `<span class="crm-agente-estado-b" data-crm-agente-estado-b>${esc(estadoTxt)}</span>` : ''}
       </div>

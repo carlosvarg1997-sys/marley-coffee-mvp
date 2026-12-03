@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#171717">
+  <meta name="description" content="Estima cuántos kilos de café necesita tu negocio y cuánto te deja cada taza con tus propios precios y costos.">
+  <title>Tu taza, tus números | Marley Coffee Empresas</title>
+  <link rel="icon" href="recursos/marca/logo.webp" type="image/webp">
+  <link rel="stylesheet" href="captacion/marca/negro-marley.css">
+  <link rel="stylesheet" href="recursos/marca/calculadora.css?v=20261202">
+  <script src="recursos/calculadora.js?v=20261202flujos" defer></script>
+</head>
+<body class="taza">
+  <header class="taza-bar">
+    <div class="taza-wrap">
+      <a class="taza-brand" href="index.html#C02" aria-label="Marley Coffee Empresas">
+        <img src="recursos/marca/logo.webp" width="52" height="52" alt="Marley Coffee">
+        <span>Empresas</span>
+      </a>
+      <a id="volver" href="index.html#C02">Volver a Empresas</a>
+    </div>
+  </header>
+  <main class="taza-wrap">
+    <header class="taza-intro">
+      <div>
+        <h1>Tu taza, <span>tus números.</span></h1>
+        <p>Calcula cuánto café necesita tu negocio y cuánto te queda por cada taza que vendes.</p>
+      </div>
+      <img src="recursos/marca/vaso-marley-negro-barra.webp" width="900" height="568" alt="" decoding="async">
+    </header>
+    <div class="taza-workspace">
+      <section class="taza-inputs" aria-labelledby="datos-titulo">
+        <h2 id="datos-titulo">¿Qué quieres calcular?</h2>
+        <fieldset class="taza-switch">
+          <legend class="taza-sr">Selecciona un cálculo</legend>
+          <label><input type="radio" name="modo" value="consumo" checked><span>Consumo de café</span></label>
+          <label><input type="radio" name="modo" value="venta"><span>Resultado por venta</span></label>
+        </fieldset>
+        <form id="calculo" novalidate>
+          <label class="taza-field" id="metodo-campo">¿Cómo estimas tu consumo?
+            <select name="metodo">
+              <option value="tazas">Sé cuántas tazas sirvo al día</option>
+              <option value="personas">Quiero calcularlo por persona</option>
+            </select>
+          </label>
+          <div class="taza-fields">
+            <label class="taza-field" id="tazas-campo">Tazas al día
+              <input name="tazas" type="number" min="1" max="100000" step="1" inputmode="numeric" required>
+            </label>
+            <fieldset id="personas-campos" class="taza-fields taza-full" hidden disabled>
+              <legend class="taza-sr">Consumo por persona</legend>
+              <label class="taza-field">Personas por día
+                <input name="personas" type="number" min="1" max="100000" step="1" inputmode="numeric" required>
+              </label>
+              <label class="taza-field">Tazas por persona
+                <input name="porPersona" type="number" min="0.1" max="20" step="0.1" inputmode="decimal" value="1" required>
+              </label>
+            </fieldset>
+            <label class="taza-field">Días de servicio al mes
+              <input name="dias" type="number" min="1" max="31" step="1" inputmode="numeric" value="22" required>
+            </label>
+            <label class="taza-field">Gramos de café por taza
+              <input name="gramos" type="number" min="0.1" max="100" step="0.1" inputmode="decimal" value="8" required>
+            </label>
+            <fieldset id="venta-campos" class="taza-fields taza-full" hidden disabled>
+              <legend>Precios y costos netos (CLP)</legend>
+              <label class="taza-field">Precio de venta por taza
+                <input name="precio" type="number" min="0" max="10000000" step="1" inputmode="numeric" required>
+              </label>
+              <label class="taza-field">Vaso, tapa y extras por taza
+                <input name="extras" type="number" min="0" max="10000000" step="1" inputmode="numeric" value="0" required>
+              </label>
+            </fieldset>
+          </div>
+          <details class="taza-supuestos">
+            <summary>Ver o cambiar el precio y formato del café</summary>
+            <p id="fuente-cafe">El valor inicial por bolsa se obtiene al dividir por 8 el precio neto de la caja en la cotización del 19 de octubre de 2026. Puedes usar el precio y formato de tu propia bolsa.</p>
+            <div class="taza-fields">
+              <label class="taza-field">Costo neto de la bolsa (CLP)
+                <input name="costoBolsa" type="number" min="0" max="10000000" step="1" inputmode="numeric" value="55990" aria-describedby="fuente-cafe" required>
+              </label>
+              <label class="taza-field">Contenido de la bolsa (g)
+                <input name="pesoBolsa" type="number" min="1" max="100000" step="1" inputmode="numeric" value="907" required>
+              </label>
+            </div>
+          </details>
+          <p id="error-calculo" class="taza-error" role="alert" hidden></p>
+          <div class="taza-actions">
+            <button class="taza-btn" id="calcular" type="submit">Calcular consumo <span aria-hidden="true">→</span></button>
+            <button class="taza-example" type="button" id="ejemplo">Ver un ejemplo</button>
+          </div>
+          <noscript><p>Activa JavaScript para calcular con tus propios datos.</p></noscript>
+        </form>
+      </section>
+
+      <section class="taza-output" aria-labelledby="resultado-titulo">
+        <h2 id="resultado-titulo" tabindex="-1">Tu estimación mensual</h2>
+        <p id="resultado-vacio">Ingresa tus datos y calcula para ver el resultado.</p>
+        <div id="resultado" hidden>
+          <p id="nota-ejemplo" class="taza-note" hidden>Ejemplo de cálculo. Edita un dato y vuelve a calcular para llevarlo a tu negocio.</p>
+          <p class="taza-total"><strong id="cifra"></strong><span id="cifra-etiqueta"></span></p>
+          <dl id="desglose"></dl>
+          <p id="resultado-nota" class="taza-note"></p>
+          <details><summary>Ver cómo se calculó</summary><p id="formula"></p></details>
+          <a class="taza-btn" id="continuar" href="index.html?origen=calculadora#C04">Llevar mi consumo a la propuesta <span aria-hidden="true">→</span></a>
+          <p id="continuar-nota" class="taza-note">Podrás elegir el rango de consumo en el diagnóstico.</p>
+        </div>
+        <p class="taza-sr" id="estado-calculo" role="status"></p>
+      </section>
+    </div>
+    <footer class="taza-footer">
+      <a href="captacion/contenidos/como-evitar-quedarse-sin-cafe.html">Calcular cuándo reponer</a>
+      <a href="captacion/contenidos/index.html">Ver guías para tu negocio</a>
+    </footer>
+  </main>
+</body>
+</html>
