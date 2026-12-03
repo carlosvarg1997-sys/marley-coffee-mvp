@@ -1,0 +1,155 @@
+/* Ritmo y acciones del recorrido de Marley Empresas. */
+body:is([data-current^="C"],[data-current^="R"]) :is(#app,#crm-v2-root)
+:is(.mc-btn,.mp-btn,.m5-btn,.crm2-btn,.mc-calculadora-hero,[data-r4-next]) {
+  font-family: var(--mc-copy) !important;
+  font-weight: 700 !important;
+  font-synthesis: weight;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+body[data-current="C02"] #app .ux-hero-actions :is(.r5-btn-claro,.mc-calculadora-hero) {
+  font-weight: 600 !important;
+  min-height: 44px !important;
+  padding-block: 8px;
+}
+body[data-current="C02"] #app .ux-hero-actions .r5-btn-claro {
+  background: rgb(14 14 14 / .68) !important;
+  border-color: rgb(255 255 255 / .8) !important;
+  color: #fff !important;
+}
+body[data-current="C02"] #app .ux-hero-actions .r5-btn-claro:hover { background: #161616 !important; }
+
+#app .m5-top :is(.m5-nav,.ux-mobile-nav) a { letter-spacing: 0; text-transform: none; }
+body[data-current="C02"] #app .m5 .m5-top { position: relative !important; z-index: 50; }
+#app .m5-top :is(.m5-nav,.ux-mobile-nav) a[aria-current="location"] {
+  font-weight: 700 !important;
+  font-synthesis: weight;
+  text-decoration: underline 2px var(--mc-yellow);
+  text-underline-offset: 5px;
+}
+#app .m5-top .ux-mobile-nav nav {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) !important;
+  gap: 8px;
+}
+#app :is(.mc-menu-destinos,.mc-menu-utilidades) {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 6px;
+}
+#app .mc-menu-utilidades { padding-top: 8px; border-top: 1px solid rgb(143 143 143 / .35); }
+#app .m5-top :is(.ux-mobile-nav nav a,.r7-aire-secondary summary):focus-visible {
+  outline: 2px solid var(--mc-yellow);
+  outline-offset: -2px;
+}
+#app .m5-top .ux-mobile-nav nav a[aria-current="location"] { color: #161616; background: #fff4ca; }
+@media (min-width: 900px) and (max-width: 1100px) {
+  #app .m5-top .ux-mobile-nav nav { inset-inline-start: 0; inset-inline-end: auto; min-width: 254px; }
+}
+#app :is(#condiciones,#negocios,#servicios) { scroll-margin-top: 116px; }
+#app #condiciones .r5-strip-title:focus-visible { outline: 2px solid var(--mc-ink); outline-offset: 4px; }
+
+#app .mc-proceso { display: grid; gap: 12px; color: var(--mc-ink); }
+#app :is(.mc-proceso [hidden],.mc-compara-controles[hidden]) { display: none !important; }
+#app .mc-proceso-escenario { display: grid; gap: 8px; }
+#app .mc-proceso[data-mc-listo] .mc-proceso-escenario { min-height: 162px; }
+#app .mc-proceso-ficha {
+  display: grid;
+  align-content: center;
+  gap: 9px;
+  min-width: 0;
+  padding: clamp(16px,3vw,32px);
+  border: 1px solid var(--mc-line);
+  border-inline-start: 3px solid var(--mc-yellow);
+  border-radius: 12px;
+  background: #fafafa;
+}
+#app .mc-proceso-ficha > :is(h3,p) { margin: 0; }
+#app .mc-proceso-ficha > h3 { font-size: clamp(21px,2.5vw,32px); line-height: 1.12; }
+#app .mc-proceso-ficha > p { font-size: 16px; line-height: 1.4; max-width: 55ch; }
+#app .mc-proceso-ficha .mc-proceso-precio { font-weight: 700 !important; font-synthesis: weight; }
+#app #condiciones .mc-proceso-ficha .cmp-detalle-c { margin: 0 !important; padding: 0; }
+#app .mc-proceso-ficha .cmp-detalle-c > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+#app .mc-proceso-ficha .cmp-detalle-c > summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+#app .mc-proceso-ficha .cmp-detalle-c[open] > summary::after { transform: rotate(225deg); }
+#app .mc-proceso-opciones {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 6px;
+}
+#app :is(.mc-proceso-opciones,.mc-proceso-controles) button {
+  min-height: 44px;
+  background: #fff;
+  color: var(--mc-ink);
+  border: 1px solid #c8c8c8;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font: 700 14px/1.2 var(--mc-copy);
+  font-weight: 700 !important;
+  font-synthesis: weight;
+  cursor: pointer;
+}
+#app .mc-proceso-opciones button { display: flex; justify-content: center; align-items: center; gap: 6px; text-align: left; }
+#app .mc-proceso-opciones button span { font-variant-numeric: tabular-nums; }
+#app .mc-proceso .mc-proceso-opciones button[aria-pressed="true"] { border-color: var(--mc-ink); background: #fff3c8; }
+#app :is(.mc-proceso button,.mc-compara-controles button,#mc-compara-lista):focus-visible { outline: 2px solid var(--mc-ink); outline-offset: 2px; }
+#app .mc-proceso-controles { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; font-size: 14px; }
+#app .mc-proceso-controles button:last-child { justify-self: end; }
+#app .mc-proceso-controles button:first-child { justify-self: start; }
+#app .mc-proceso-controles button:not(:disabled):hover { border-color: var(--mc-ink); }
+#app .mc-proceso-controles button:disabled { opacity: .48; cursor: default; }
+#app #mc-compara-lista { position: relative; }
+#app .mc-compara-controles { margin-top: 8px; }
+
+#crm-v2-root .crm2-saltar {
+  position: fixed;
+  z-index: 90;
+  top: 8px;
+  left: 8px;
+  border: 2px solid #161616;
+  border-radius: 8px;
+  padding: 10px 14px;
+  background: var(--mc-yellow);
+  color: #161616;
+}
+#crm-v2-root .crm2-saltar:not(:focus) {
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  clip-path: inset(50%);
+}
+@media (min-width: 900px) {
+  #app .mc-proceso[data-mc-listo] { grid-template-columns: minmax(160px,.7fr) minmax(0,2.1fr); }
+  #app .mc-proceso-opciones { grid-template-columns: minmax(0,1fr); }
+  #app .mc-proceso-opciones button { justify-content: flex-start; padding-inline: 14px; }
+  #app .mc-proceso-controles { grid-column: 2; }
+}
+@media (max-width: 380px) {
+  #app .mc-proceso-opciones button { flex-direction: column; gap: 2px; padding-inline: 4px; text-align: center; }
+}
+
+.mc-solo-lectura { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="off"]) [data-mc-escritura] .mc-escritura-letra {
+    animation: mc-leer .01ms step-end var(--mc-letra,0ms) backwards;
+  }
+  @keyframes mc-leer { from { opacity: 0; } to { opacity: 1; } }
+  body:is([data-current^="C"],[data-current^="R"]) :is(#app,#crm-v2-root) :is(.mc-btn,.mp-btn,.crm2-btn):active {
+    transform: translateY(1px);
+  }
+}

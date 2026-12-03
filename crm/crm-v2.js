@@ -468,6 +468,7 @@
   let recommendationPanelId = null;
   let focusReviews = false;
   let focusDetailFromSearch = false;
+  let focusNavigation = '';
   function showToast() {
     const host = root()?.querySelector('[data-crm2-toast]');
     if (!host) return;
@@ -594,10 +595,11 @@
         ? ['recursos/maquinas/oficina_foto.webp', 'Máquina Marley Coffee para oficina']
         : ['recursos/maquinas/bar_foto.webp', 'Máquina de espresso Marley Coffee para barra'];
     return `<div class="crm2-shell crm2-role-${role}">
+      <button type="button" class="crm2-saltar" data-c2="saltar-contenido">Ir al contenido del CRM</button>
       <aside class="crm2-sidebar" aria-label="Navegación del CRM">
         ${compact ? '' : sidebarBrand}
         <div class="crm2-role-label"><span class="crm2-avatar">${esc(userName.split(/\s+/).slice(0,2).map(part => part[0]).join('').toUpperCase())}</span><span><b>${esc(roleTitle(role))}</b><small>${esc(userName)}</small></span></div>
-        <nav class="crm2-nav">${nav}</nav>
+        <nav class="crm2-nav" aria-label="Secciones de ${esc(roleTitle(role))}">${nav}</nav>
         <button class="crm2-logout" type="button" data-c2="logout">Cerrar sesión</button>
       </aside>
       <div class="crm2-workspace">
@@ -1391,6 +1393,7 @@
     const host = root();
     if (!host) return;
     const focused = document.activeElement;
+    const previousRoute = host.dataset.crmRendered;
     const focusedHeading = focused?.matches('#crm-v2-root .crm2-page-head h1');
     const focusedReviews = focused?.matches('#crm-v2-root .crm2-review-list h2');
     if (!active()) { host.hidden = true; document.body.classList.remove('crm-v2-active'); return; }
@@ -1407,17 +1410,21 @@
     if (route !== 'R00' && !role) { route = 'R00'; }
     if (route === 'R17' && role === 'ventas') { /* route is preserved for legacy CRM por comprador */ }
     host.innerHTML = renderRoute(route, role);
+    host.dataset.crmRendered = route;
     bindQuoteDialog();
     if (host.querySelector('[data-c2-search]') && searchValue) host.querySelector('[data-c2-search]').value = searchValue;
     showToast();
+    const fromNavigation = focusNavigation === route;
+    const keepHeading = focusedHeading && previousRoute === route;
     const focusSelector = route === 'R19' && (focusReviews || focusedReviews) ? '.crm2-review-list h2'
-      : route === 'R04' && (focusDetailFromSearch || focusedHeading) ? '.crm2-page-head h1' : '';
+      : (route === 'R04' && focusDetailFromSearch) || fromNavigation || keepHeading ? '.crm2-page-head h1' : '';
+    if (fromNavigation) focusNavigation = '';
     if (focusSelector) {
       focusReviews = focusDetailFromSearch = false;
       requestAnimationFrame(() => {
         if (localRoute() !== route) return;
         const heading = host.querySelector(focusSelector);
-        if (heading) { heading.tabIndex = -1; heading.focus(); }
+        if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: Boolean(keepHeading) }); }
       });
     }
     if (route === 'R04' && reviewPermissionOnDetail) {
@@ -1725,10 +1732,17 @@
 
   function onClick(event) {
     const goLink = event.target.closest('[data-c2-go]');
-    if (goLink) { event.preventDefault(); goto(goLink.dataset.c2Go); return; }
+    if (goLink) {
+      if (goLink.matches('a') && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
+      event.preventDefault();
+      if (goLink.closest('.crm2-nav')) focusNavigation = goLink.dataset.c2Go;
+      goto(goLink.dataset.c2Go);
+      return;
+    }
     const button = event.target.closest('[data-c2]');
     if (!button) return;
     const action = button.dataset.c2, id = button.dataset.id;
+    if (action === 'saltar-contenido') { root()?.querySelector('.crm2-page-head h1')?.focus(); return; }
     if (action === 'choose-role') { M.setRole(button.dataset.role); goto(homeFor(button.dataset.role)); return; }
     if (action === 'logout') { M.setRole(null); searchValue=''; goto('R00'); return; }
     if (action === 'back') { const dest = appState().returnRoute || homeFor(currentState().role); goto(dest); return; }

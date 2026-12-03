@@ -110,7 +110,7 @@
     return '<section id="pack-productos" class="cmp-detalle" aria-label="Productos del pack"><p class="cmp-hint">Desliza para ver cada producto. Cambia una cantidad y el total se recalcula.</p>' +
       '<div class="cmp-deck" tabindex="0" role="region" aria-label="Lista deslizable de productos">' + cards + '</div>' +
       '<p class="cmp-fijos">Kit de instalación: ' + clp(p.kit) + ' · Filtro: ' + clp(p.filtro) + ' <small>referenciales, sin IVA</small></p>' +
-      '<p class="cmp-total-bar mc-price" aria-live="polite"><span class="mc-price-label">Total neto referencial</span><b class="mc-price-value" data-pack-total="' + p.total + '" data-vida="cuenta" data-valor="' + p.total + '">' + clp(p.total) + '</b><small>+ IVA · referencial</small></p>' +
+      '<p class="cmp-total-bar mc-price" aria-live="polite"><span class="mc-price-label">Total neto referencial</span><b class="mc-price-value" data-pack-total="' + p.total + '">' + clp(p.total) + '</b><small>+ IVA · referencial</small></p>' +
       '<p class="cmp-error" role="status">' + esc(ui.error) + '</p>' +
       '<button type="button" class="cmp-link" data-pack-accion="cerrar-productos">Ocultar productos</button></section>';
   }
@@ -168,7 +168,7 @@
       '<div class="cmp-pack">' +
       '<div class="cmp-maquina"><img src="' + esc(mq.photo) + '" alt="' + esc(mq.name) + '" width="160" height="140" loading="lazy" data-zoom data-zoom-grupo="maquina"><div><b>' + esc(mq.name) + '</b><span>' + esc(mq.cupsTxt) + '</span><small>' + esc(mq.staff) + '</small><p class="cmp-motivo">' + esc(motivo) + '</p></div></div>' +
       '<aside id="pack-resumen" class="cmp-pack-card" aria-label="Resumen de tu pack">' +
-      '<div class="cmp-total premium-quote-total mc-price"><span class="mc-price-label">Total neto referencial</span><strong class="mc-price-value" data-pack-total="' + p.total + '" data-vida="cuenta" data-valor="' + p.total + '">' + clp(p.total) + '</strong><small>+ IVA · referencial</small></div>' +
+      '<div class="cmp-total premium-quote-total mc-price"><span class="mc-price-label">Total neto referencial</span><strong class="mc-price-value" data-pack-total="' + p.total + '">' + clp(p.total) + '</strong><small>+ IVA · referencial</small></div>' +
       '<div class="cmp-acciones cmp-acciones--pack">' + (ui.contacto ? '' : botonAceptar()) + botonVerProductos() + '</div>' +
       '</aside>' +
       '<div class="cmp-pack-scene-group">' + ejemplo + extra + '</div>' +
@@ -259,7 +259,7 @@
     cargarCss('recursos/portal/portal.css?v=20261203fuentes');
     if (window.MarleyPortal) { renderPortal(host); return; }
     if (!portalCarga) portalCarga = new Promise(function (resolve, reject) {
-      var sc = document.createElement('script'); sc.src = 'recursos/portal/portal.js?v=20261202flujos';
+      var sc = document.createElement('script'); sc.src = 'recursos/portal/portal.js?v=20261203recorrido';
       sc.onload = resolve; sc.onerror = reject; document.body.appendChild(sc);
     }).catch(function () { portalCarga = null; });
     portalCarga.then(function () { renderPortal(host); });
@@ -276,8 +276,11 @@
     var atributo = control.hasAttribute('data-pack-cant') ? 'data-pack-cant' : 'data-pack-cant-input';
     var selector = '[' + atributo + '="' + CSS.escape(control.getAttribute(atributo)) + '"]';
     var teniaFoco = document.activeElement === control;
+    var anterior = document.querySelector('#pack-resumen [data-pack-total]')?.dataset.packTotal;
     escribir(id, qty);
     pintar();
+    var total = document.querySelector('#pack-resumen [data-pack-total]');
+    if (total && total.dataset.packTotal !== anterior) window.MarleyRecorrido?.confirmChange(total);
     var nuevo = document.querySelector('.cmp-deck');
     if (nuevo) nuevo.scrollLeft = posicion;
     if (teniaFoco) document.querySelector(selector)?.focus({ preventScroll: true });

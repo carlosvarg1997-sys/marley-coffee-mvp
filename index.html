@@ -6393,10 +6393,15 @@ window.M4C = (() => {
     const portal = s.lead && (s.lead.channel || (s.proposal && s.proposal.status === 'aceptada')) ? `<a href="#C06" data-go="C06" class="m5-top-link">${icon('chat', 18)}<span>Mi propuesta</span></a>` : '';
     // v6: «Máquinas» va primero (los productos antes que la solución).
     const navJourney = M.get().catalogJourney || {};
-    const nav = [['C02', 'Inicio'], ['C10', 'Productos'], ['C11', 'Máquinas'], ['negocios', 'Soluciones'], ['servicios', 'Servicios'], ['C08', 'Casos y guías']].map(([k, l]) => { const current = k === route || (k === 'negocios' && ['C04'].includes(route)) || (k === 'C10' && ['C05','C06'].includes(route) && navJourney.productsAt) || (k === 'negocios' && ['C05','C06'].includes(route) && !navJourney.productsAt); const active = current ? ' aria-current="page" class="is-current"' : ''; return k[0] === 'C' ? `<a href="#${k}" data-go="${k}" ${k==='C10'?'data-m9-open':''}${active}>${l}</a>` : `<a href="#C02" data-a="anchor" data-v="${k}"${active}>${l}</a>`; }).join('');
+    const sectionHref = k => {
+      const params = new URLSearchParams(location.search);
+      params.set('seccion', k);
+      return `?${params.toString()}#C02`;
+    };
+    const nav = [['condiciones', 'Cómo funciona'], ['C10', 'Productos'], ['C11', 'Máquinas'], ['negocios', 'Por rubro'], ['servicios', 'Servicios'], ['C08', 'Casos y guías']].map(([k, l]) => { const current = k === route || (k === 'negocios' && route === 'C04') || (k === 'C10' && ['C05','C06'].includes(route) && navJourney.productsAt) || (k === 'negocios' && ['C05','C06'].includes(route) && !navJourney.productsAt); const active = current ? ' aria-current="page" class="is-current"' : ''; return k[0] === 'C' ? `<a href="#${k}" data-go="${k}" ${k==='C10'?'data-m9-open':''}${active}>${l}</a>` : `<a href="${esc(sectionHref(k))}" data-a="anchor" data-v="${k}"${active}>${l}</a>`; }).join('');
     return `<div class="m4 m5 m4-client ${cls}">
 <header class="m5-top"><div class="m5-top-in"><a class="m5-brand" href="#C02" data-go="C02" aria-label="Marley Coffee Empresas, inicio">${U.logo()}<span>Empresas</span></a>
-${focus ? '' : `<nav class="m5-nav" aria-label="Secciones">${nav}</nav><details class="ux-mobile-nav"><summary aria-label="Abrir menú de secciones">Menú</summary><nav aria-label="Secciones en móvil">${nav}<a href="#C09" data-go="C09" ${route === 'C09' ? 'aria-current="page" class="is-current"' : ''}>Ya soy cliente</a><a href="#C01" data-go="C01">Tienda</a></nav></details>`}
+${focus ? '' : `<nav class="m5-nav" aria-label="Secciones de Empresas">${nav}</nav><details class="ux-mobile-nav"><summary>Menú</summary><nav aria-label="Secciones de Empresas en móvil"><div class="mc-menu-destinos">${nav}</div><div class="mc-menu-utilidades"><a href="#C09" data-go="C09" ${route === 'C09' ? 'aria-current="page" class="is-current"' : ''}>Mi portal</a><a href="#C01" data-go="C01">Tienda</a></div></nav></details>`}
 <div class="m5-top-actions">${focus ? idChip : `${window.M9Catalog.headerHTML()}${idChip}${portal}<a href="#C09" data-go="C09" class="m5-top-link">${icon('users', 18)}<span>Ya soy cliente</span></a><a href="#C01" data-go="C01" class="m5-top-link">${icon('back', 16)}<span>Tienda</span></a>${route === 'C08' ? `<button type="button" class="m5-btn m5-btn--hide-m" data-a="quote">${qTxt(false)}</button>` : ''}`}</div></div>
 ${route.slice(0,3) !== 'C09' ? `<div class="mc-ayuda-movil"><button type="button" ${/^C0[1-8]/.test(route) ? 'data-m7-open="ayuda"' : 'data-mc-ayuda-ruta'}>¿Necesitas ayuda?</button></div>` : ''}</header>
 <main id="m4-main">${inner}</main>
@@ -6428,15 +6433,31 @@ ${mbar ? `<div class="m5-mbar" role="region" aria-label="Acción principal" iner
 </div></section>
 <section class="ux-strip" id="condiciones" aria-label="Así funciona Marley Coffee Empresas">
   <h2 class="r5-strip-title" data-vida="titulo">Así funciona Marley Coffee Empresas</h2>
-  <div class="cmp-condiciones">
-    <div class="ux-strip-item"><div><h3>Máquina en comodato</h3><p class="cmp-clave">La máquina queda en préstamo mientras compras café.</p></div></div>
-    <div class="ux-strip-item"><div><h3>Carga base</h3><p class="cmp-clave"><b data-vida="cuenta" data-valor="1491220">$1.491.220</b> netos referenciales, con kit y filtro.</p></div></div>
-    <div class="ux-strip-item mc-condiciones-finales"><div><h3>Condiciones finales</h3><p class="cmp-clave">El equipo confirma modelo, mínimo mensual y plazo.</p></div></div>
+  <div class="mc-proceso" data-mc-proceso>
+    <div class="mc-proceso-opciones" role="group" aria-label="Pasos del comodato" hidden>
+      <button type="button" data-mc-paso="0" aria-controls="mc-paso-equipo" aria-pressed="true"><span aria-hidden="true">1</span> Equipo</button>
+      <button type="button" data-mc-paso="1" aria-controls="mc-paso-carga" aria-pressed="false"><span aria-hidden="true">2</span> Carga inicial</button>
+      <button type="button" data-mc-paso="2" aria-controls="mc-paso-validacion" aria-pressed="false"><span aria-hidden="true">3</span> Validación</button>
+    </div>
+    <div class="mc-proceso-escenario">
+      <article class="mc-proceso-ficha" data-mc-ficha id="mc-paso-equipo"><h3>Máquina en comodato</h3><p>La máquina queda en préstamo mientras compras café e insumos para tu negocio.</p></article>
+      <article class="mc-proceso-ficha" data-mc-ficha id="mc-paso-carga"><h3>Carga base inicial</h3><p><strong class="mc-proceso-precio">$1.491.220</strong> netos referenciales, con kit y filtro.</p><details class="cmp-detalle-c"><summary>Ver condiciones de la carga base</summary><p>La referencia corresponde a negocios de flujo bajo o medio. Se paga antes de instalar y no corresponde a una mensualidad.</p></details></article>
+      <article class="mc-proceso-ficha" data-mc-ficha id="mc-paso-validacion"><h3>Condiciones finales</h3><p>El equipo confirma el modelo, el mínimo mensual y el plazo de entrega antes de formalizar.</p></article>
+    </div>
+    <div class="mc-proceso-controles" hidden>
+      <button type="button" data-mc-anterior>Anterior</button>
+      <span data-mc-estado role="status">Paso 1 de 3</span>
+      <button type="button" data-mc-siguiente>Siguiente</button>
+    </div>
   </div>
-  <details class="cmp-detalle-c"><summary>Ver condiciones de la carga base</summary><p>La referencia corresponde a negocios de flujo bajo o medio. Se paga antes de instalar y no corresponde a una mensualidad. El equipo confirma modelo, mínimo mensual y plazo.</p></details>
   <div class="mc-compare-head"><h3 class="cmp-compara-titulo">Cuatro máquinas para distintas formas de servir</h3></div>
   <div class="mc-compare-media">
-    <div class="cmp-home-maquinas" role="region" aria-label="Compara las cuatro máquinas" tabindex="0"><!-- maquinas-comodato --></div>
+    <div class="cmp-home-maquinas" id="mc-compara-lista" role="region" aria-label="Compara las cuatro máquinas" tabindex="0"><!-- maquinas-comodato --></div>
+    <div class="mc-proceso-controles mc-compara-controles" hidden>
+      <button type="button" data-mc-maquina-anterior aria-controls="mc-compara-lista" aria-label="Máquina anterior">Anterior</button>
+      <span data-mc-maquina-estado role="status">Máquina 1 de 4</span>
+      <button type="button" data-mc-maquina-siguiente aria-controls="mc-compara-lista" aria-label="Siguiente máquina">Siguiente</button>
+    </div>
   </div>
   <div class="cmp-inicio-cta"><button type="button" class="m5-btn r3-main" data-m10-unknown data-cierra-tarea="T1" data-cta-principal="cuentanos" data-evt="cta-cuentanos">Cuéntanos de tu negocio ${icon('arrow',18)}</button><button type="button" class="mc-btn mc-btn--sec" data-a="machine-shortcut" data-evt="ya-se-maquina">Ya sé qué máquina quiero</button></div>
 </section>
@@ -7826,6 +7847,7 @@ window.MarleyApp = (() => {
     if (window.M4N) window.M4N.paint(id);
     if (window.M7Connections && window.M7Connections.paintOmni) window.M7Connections.paintOmni(id);
     if (window.M5UI) window.M5UI.mount(root);
+    window.MarleyRecorrido?.mount(root);
     if (routeChanged || wantTop) { wantTop = false; window.scrollTo({ top: 0, behavior: 'instant' }); const h = root.querySelector('h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
     if (pendingAnchor) { const a = pendingAnchor; pendingAnchor = null; setTimeout(() => scrollToSection(a), 60); }
     window.M9Catalog?.afterRender(id);
@@ -7839,6 +7861,10 @@ window.MarleyApp = (() => {
     const section = document.getElementById(id);
     if (!section) return;
     for (let details = section.closest('details'); details; details = details.parentElement?.closest('details')) details.open = true;
+    const target = section.querySelector('h2,summary') || section;
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    window.MarleyRecorrido?.selectSection(id);
     section.scrollIntoView({ behavior: window.M5UI && window.M5UI.reduce() ? 'auto' : 'smooth', block: 'start' });
   }
   function seo(id) {
@@ -8117,6 +8143,7 @@ window.MarleyApp = (() => {
     if (R.ui.bell && !(e.target.closest && e.target.closest('.m5-bellwrap'))) { R.ui.bell = false; schedule(); }
     const el = e.target.closest('[data-a],[data-go]'); if (!el || !app().contains(el) && !el.closest('#m4-demo-dock,#m4-mail,#m4-toasts,#m4-notes,#m7-omni-bar,#m7-omni-drawer')) return;
     if (el.matches('select,input[type=checkbox]')) return;
+    if (el.matches('a') && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
     if (el.dataset.a) { if (el.tagName === 'FORM') return; e.preventDefault(); act(el.dataset.a, el, e); return; }
     if (el.dataset.go) { if (el.target === '_blank') return; e.preventDefault(); go(el.dataset.go); }
   });
@@ -13172,9 +13199,7 @@ body[data-current="R02"] .m5-roles-head h1{color:#171717!important}
       '<h4>' + esc(m.nombre) + '</h4><p class="cmp-maquina-buyer">' + esc(compradores.join(' · ')) + '</p><p>' + esc(m.linea) + '</p>' +
       '<dl><div><dt>Capacidad</dt><dd>' + esc(m.tazas) + '</dd></div><div><dt>Atención</dt><dd>' + esc(id === 'bar' ? 'Con barista' : m.atencion) + '</dd></div></dl></article>';
     }).join('');
-    const strip = getSection('<section class="ux-strip"', 'strip')
-      .replace('<summary>Ver condiciones de la carga base</summary><p>', '<summary>Ver condiciones de la carga base</summary><p>En comodato: la máquina queda en préstamo mientras compras café. ')
-      .replace('<!-- maquinas-comodato -->', maquinas);
+    const strip = getSection('<section class="ux-strip"', 'strip').replace('<!-- maquinas-comodato -->', maquinas);
     const coffee = getSection('<section class="ux-section" id="insumos"', 'coffee').replace(/<\/section>$/, '</section>');
     const business = getSection('<section class="ux-section" id="negocios"', 'business');
     let machine = getSection('<section class="ux-section ux-machine-scroll" id="maquinas"', 'machine');
@@ -25264,7 +25289,8 @@ body[data-current="C09"] #m4-main{padding-bottom:24px!important}
   }, true);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && overlayEl && !overlayEl.hidden) closeMail(); });
 })();
-</script><link rel="stylesheet" href="recursos/marca/piloto-premium.css?v=20261203fuentes"><link rel="stylesheet" href="recursos/marca/componentes.css?v=20261203fuentes">
+</script><link rel="stylesheet" href="recursos/marca/piloto-premium.css?v=20261203fuentes"><link rel="stylesheet" href="recursos/marca/componentes.css?v=20261203fuentes"><link rel="stylesheet" href="recursos/marca/recorrido.css?v=20261203recorrido">
+<script src="recursos/marca/recorrido.js?v=20261203recorrido" defer></script>
 <script>
 (() => {
   const app = document.getElementById('app');
@@ -25286,7 +25312,7 @@ body[data-current="C09"] #m4-main{padding-bottom:24px!important}
     style.rel = 'stylesheet';
     style.href = 'crm/crm-v2.css?v=20261203fuentes';
     const script = document.createElement('script');
-    script.src = 'crm/crm-v2.js?v=20261202revision';
+    script.src = 'crm/crm-v2.js?v=20261203recorrido';
     document.head.append(style, script);
   }
   window.addEventListener('hashchange', loadCrm);
@@ -25352,7 +25378,7 @@ body[data-current="C09"] #m4-main{padding-bottom:24px!important}
 })();
 </script>
 <script src="crm/crm-carga.js?v=20261202flujos"></script>
-<script>(function(){var P=/^#C0[456]$|^#C09$/,L=0,T={C01:['Empresas →','empresas'],C08:['Armar mi solución','armar'],C10:['Continuar con mi negocio →','datos'],C11:['Continuar a packs y productos','packs']};function ld(){if(L)return;L=1;var l=document.createElement('link');l.rel='stylesheet';l.href='recursos/compra/compra.css?v=20261202flujos';document.head.appendChild(l);var j=document.createElement('script');j.src='recursos/compra/compra.js?v=20261203fuentes';j.onload=function(){window.MarleyApp&&MarleyApp.render&&MarleyApp.render()};document.body.appendChild(j)}function pend(r){var x=document.querySelector('.cta-pendiente'),st=window.M4&&M4.get(),on=r==='C02'&&st&&st.compra&&st.compra.pendiente&&st.proposal&&st.proposal.status!=='aceptada';if(!on){if(x)x.remove();return}if(x)return;var m=document.querySelector('#app main');if(!m)return;var d=document.createElement('div');d.className='cta-pendiente';d.style.cssText='margin:24px auto 0;padding:16px clamp(20px,3vw,32px);max-width:820px;display:grid;gap:10px;border:2px solid #161616';d.innerHTML='<p style="margin:0;font-weight:700">Tienes una propuesta pendiente: tu pack de inicio te espera.</p><a class="m5-btn r3-main" href="#C05" data-go="C05" data-cierra-tarea="T4" data-evt="retomar-propuesta" style="justify-self:start">Retomar mi propuesta</a>';m.insertBefore(d,m.firstChild)}function pl(){if(!/^(#C02)?$/.test(location.hash||''))return;var p=document.querySelector('.r3-c02-product-pair');if(!p)return;[['insumos','¿Qué café e insumos puedo pedir?'],['maquinas','¿Qué máquina me prestan en comodato?']].forEach(function(x){var e=p.querySelector('#'+x[0]);if(!e||e.parentNode.tagName==='DETAILS')return;var d=document.createElement('details');d.className='r7-fold r7-c02-fold';d.setAttribute('data-r7-fold',x[0]);var h=document.createElement('summary');h.innerHTML='<span class="r7-summary-heading" role="heading" aria-level="2">'+x[1]+'</span>';e.parentNode.insertBefore(d,e);d.appendChild(h);d.appendChild(e)})}function cta(){pl();var r=(location.hash||'#C01').slice(1).split('?')[0],ex=document.querySelector('.cta-cierre');pend(r);if(!T[r]){if(ex)ex.remove();return}if(ex&&ex.getAttribute('data-r')===r)return;if(ex)ex.remove();var m=document.querySelector('#app main');if(!m)return;var b=[].slice.call(document.querySelectorAll('#app a,#app button')).find(function(e){return e.textContent.indexOf(T[r][0])>=0&&e.getClientRects().length>0});if(!b)return;b.setAttribute('data-cta-principal',T[r][1]);var w=document.createElement('div');w.className='cta-cierre';w.setAttribute('data-r',r);w.style.cssText='margin:40px auto;padding:0 clamp(20px,3vw,32px);max-width:820px';var c=b.cloneNode(true);c.removeAttribute('id');w.appendChild(c);m.appendChild(w)}function ck(){if(P.test(location.hash))ld();cta()}addEventListener('hashchange',ck);document.addEventListener('r3:listo',pl);addEventListener('load',pl);new MutationObserver(cta).observe(document.body,{childList:true,subtree:true});ck()})();</script>
+<script>(function(){var P=/^#C0[456]$|^#C09$/,L=0,T={C01:['Empresas →','empresas'],C08:['Armar mi solución','armar'],C10:['Continuar con mi negocio →','datos'],C11:['Continuar a packs y productos','packs']};function ld(){if(L)return;L=1;var l=document.createElement('link');l.rel='stylesheet';l.href='recursos/compra/compra.css?v=20261202flujos';document.head.appendChild(l);var j=document.createElement('script');j.src='recursos/compra/compra.js?v=20261203recorrido';j.onload=function(){window.MarleyApp&&MarleyApp.render&&MarleyApp.render()};document.body.appendChild(j)}function pend(r){var x=document.querySelector('.cta-pendiente'),st=window.M4&&M4.get(),on=r==='C02'&&st&&st.compra&&st.compra.pendiente&&st.proposal&&st.proposal.status!=='aceptada';if(!on){if(x)x.remove();return}if(x)return;var m=document.querySelector('#app main');if(!m)return;var d=document.createElement('div');d.className='cta-pendiente';d.style.cssText='margin:24px auto 0;padding:16px clamp(20px,3vw,32px);max-width:820px;display:grid;gap:10px;border:2px solid #161616';d.innerHTML='<p style="margin:0;font-weight:700">Tienes una propuesta pendiente: tu pack de inicio te espera.</p><a class="m5-btn r3-main" href="#C05" data-go="C05" data-cierra-tarea="T4" data-evt="retomar-propuesta" style="justify-self:start">Retomar mi propuesta</a>';m.insertBefore(d,m.firstChild)}function pl(){if(!/^(#C02)?$/.test(location.hash||''))return;var p=document.querySelector('.r3-c02-product-pair');if(!p)return;[['insumos','¿Qué café e insumos puedo pedir?'],['maquinas','¿Qué máquina me prestan en comodato?']].forEach(function(x){var e=p.querySelector('#'+x[0]);if(!e||e.parentNode.tagName==='DETAILS')return;var d=document.createElement('details');d.className='r7-fold r7-c02-fold';d.setAttribute('data-r7-fold',x[0]);var h=document.createElement('summary');h.innerHTML='<span class="r7-summary-heading" role="heading" aria-level="2">'+x[1]+'</span>';e.parentNode.insertBefore(d,e);d.appendChild(h);d.appendChild(e)})}function cta(){pl();var r=(location.hash||'#C01').slice(1).split('?')[0],ex=document.querySelector('.cta-cierre');pend(r);if(!T[r]){if(ex)ex.remove();return}if(ex&&ex.getAttribute('data-r')===r)return;if(ex)ex.remove();var m=document.querySelector('#app main');if(!m)return;var b=[].slice.call(document.querySelectorAll('#app a,#app button')).find(function(e){return e.textContent.indexOf(T[r][0])>=0&&e.getClientRects().length>0});if(!b)return;b.setAttribute('data-cta-principal',T[r][1]);var w=document.createElement('div');w.className='cta-cierre';w.setAttribute('data-r',r);w.style.cssText='margin:40px auto;padding:0 clamp(20px,3vw,32px);max-width:820px';var c=b.cloneNode(true);c.removeAttribute('id');w.appendChild(c);m.appendChild(w)}function ck(){if(P.test(location.hash))ld();cta()}addEventListener('hashchange',ck);document.addEventListener('r3:listo',pl);addEventListener('load',pl);new MutationObserver(cta).observe(document.body,{childList:true,subtree:true});ck()})();</script>
 <style id="ds5-c04-reserva">@media (max-width:767px){body[data-current="C04"] #app{padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}body[data-current="C04"] #app :is(button,input,select,textarea,a){scroll-margin-bottom:84px}}</style>
 <script src="recursos/vida/cargar-vida.js?v=20261203fuentes" defer></script>
 </body></html>

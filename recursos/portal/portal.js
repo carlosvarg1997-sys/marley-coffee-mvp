@@ -488,7 +488,7 @@
         : '') + '</details>';
     return '<section id="mp-panel-pedido" class="mp-panel' + (av.hecho.instalado ? ' mp-pedido-entregado' : '') + '" role="tabpanel" aria-labelledby="mp-tab-pedido" data-portal-panel="pedido">' +
       '<header class="mp-cabeza-panel">' +
-      '<h2 class="mp-h2" data-vida="titulo">' + esc(P.titulo) + '</h2>' +
+      '<h2 class="mp-h2">' + esc(P.titulo) + '</h2>' +
       '<p class="mp-lead">' + P.lead + '</p></header>' +
       avisosYErrores('pedido') +
       invitacion(x, pedidoParaEncuesta(x)) +
@@ -582,7 +582,7 @@
   function panelRepetir(x) {
     var p = x.p;
     var cab = '<header class="mp-cabeza-panel">' +
-      '<h2 class="mp-h2" data-vida="titulo">¿Quieres repetir tu pedido?</h2>';
+      '<h2 class="mp-h2">¿Quieres repetir tu pedido?</h2>';
     if (!p || !p.receivedAt || !p.replenishDue) {
       var texto = !p ? 'Cuando tengas un pedido confirmado, podrás repetirlo desde aquí.'
         : !p.receivedAt ? 'Confirma que llegó tu pedido para repetirlo desde aquí.'
@@ -675,7 +675,7 @@
     var guia = buyerGuia(x.comp, 'guia-cuidado-maquina.html');
     return '<section id="mp-panel-ayuda" class="mp-panel" role="tabpanel" aria-labelledby="mp-tab-ayuda" data-portal-panel="ayuda">' +
       '<header class="mp-cabeza-panel">' +
-      '<h2 class="mp-h2" data-vida="titulo">¿En qué te ayudamos?</h2>' +
+      '<h2 class="mp-h2">¿En qué te ayudamos?</h2>' +
       '<p class="mp-lead">Cuéntanos qué pasa y revisa aquí el estado de tu solicitud.</p></header>' +
       avisosYErrores('ayuda') +
       '<form id="mp-form-ayuda" class="mp-form mp-bloque" data-mp-form="ayuda" aria-label="Pedir ayuda">' +
@@ -710,7 +710,7 @@
     var enviada = Boolean(c.referralSentAt && c.referralBusiness);
     var f = st.formularios.recomendar || {};
     var cab = '<header class="mp-cabeza-panel">' +
-      '<h2 class="mp-h2" data-vida="titulo">Recomienda Marley a otro negocio</h2>';
+      '<h2 class="mp-h2">Recomienda Marley a otro negocio</h2>';
     var guia = buyerGuia(x.comp, 'guia-elegir-maquina.html');
     var avisoGuia = st.guia ? '<div class="mp-aviso" role="status"><p><b>Guía enviada (simulación) a ' + esc(st.guia.persona) + '</b></p>' +
       '<p>Le llega de parte de ' + esc(c.company || 'tu negocio') + '. No se envió ningún correo real.</p>' +
@@ -892,8 +892,9 @@
   }
 
   /* ---------- eventos ---------- */
-  function setTab(id) {
+  function setTab(id, desdeNavegacion) {
     if (!TABS.some(function (t) { return t.id === id; })) { return; }
+    var cambio = st.tab !== id;
     st.tab = id;
     st.errores = {};
     st.dialogo = false;
@@ -902,6 +903,7 @@
     if (st.aviso && st.aviso.tab !== id) { st.aviso = null; }
     st.foco = '#mp-tab-' + id;
     renderLocal();
+    if (cambio && desdeNavegacion) window.MarleyRecorrido?.reveal(st.host?.querySelector('#mp-panel-' + id + ' .mp-cabeza-panel'));
     if (window.frameElement?.classList.contains('ag-journey-frame')) {
       dispatchEvent(new CustomEvent('marley:portal-tab', { detail: id }));
     }
@@ -1248,7 +1250,7 @@
     if (t.hasAttribute && t.hasAttribute('data-mp-fondo') && t === ev.target) { cerrarDialogo(); return; }
     var el = t.closest('[data-portal-tab],[data-etapa],[data-portal-rapida],[data-portal-sugerencia],[data-mp-cerrar],[data-portal-accion]');
     if (!el || el.type === 'submit') { return; }
-    if (el.hasAttribute('data-portal-tab')) { ev.preventDefault(); setTab(el.getAttribute('data-portal-tab')); return; }
+    if (el.hasAttribute('data-portal-tab')) { ev.preventDefault(); setTab(el.getAttribute('data-portal-tab'), true); return; }
     if (el.hasAttribute('data-etapa')) { ev.preventDefault(); st.etapa = el.getAttribute('data-etapa'); renderLocal(); return; }
     if (el.hasAttribute('data-portal-rapida')) {
       ev.preventDefault();
@@ -1338,7 +1340,7 @@
       var index = TABS.findIndex(function (item) { return item.id === tab.dataset.portalTab; });
       var next = ev.key === 'Home' ? 0 : ev.key === 'End' ? TABS.length - 1 :
         (index + (ev.key === 'ArrowRight' ? 1 : -1) + TABS.length) % TABS.length;
-      setTab(TABS[next].id);
+      setTab(TABS[next].id, true);
       return;
     }
     if (!st.dialogo) { return; }

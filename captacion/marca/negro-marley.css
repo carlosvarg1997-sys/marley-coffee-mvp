@@ -96,7 +96,7 @@ body.nm{
 .nm-btn{
   display:inline-flex;align-items:center;justify-content:center;gap:12px;
   min-height:54px;padding:14px 26px;border-radius:var(--nm-radio);border:1px solid transparent;
-  font:500 1.06rem/1 var(--nm-display);letter-spacing:.07em;text-transform:uppercase;text-decoration:none;
+  font:700 1rem/1.25 var(--mc-copy);letter-spacing:0;text-transform:none;text-decoration:none;
   background:var(--nm-oro);color:var(--nm-oro-tinta);cursor:pointer;
   transition:background .2s var(--nm-ease),transform .2s var(--nm-ease),border-color .2s var(--nm-ease);
 }
