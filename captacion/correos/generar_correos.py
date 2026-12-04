@@ -641,7 +641,7 @@ def build_ficha_page() -> str:
   <meta name="robots" content="noindex,nofollow">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230B0B0C'/%3E%3Cpath fill='%23F3C900' d='M12 16h40v32H12z'/%3E%3C/svg%3E">
   <title>Fichas de correo · Marley Coffee Empresas</title>
-  <link rel="stylesheet" href="../marca/negro-marley.css?v=20261203fuentes">
+  <link rel="stylesheet" href="../marca/negro-marley.css?v=20261204visual">
   <style>
     .fichas{{padding:26px 0 56px}}
     .fichas__header{{display:flex;align-items:center;gap:16px;margin-bottom:22px}}
@@ -699,7 +699,7 @@ def build_inbox() -> str:
   <meta name="robots" content="noindex,nofollow">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230B0B0C'/%3E%3Cpath fill='%23F3C900' d='M12 16h40v32H12z'/%3E%3C/svg%3E">
   <title>Bandeja de correos · Marley Coffee Empresas</title>
-  <link rel="stylesheet" href="../marca/negro-marley.css?v=20261203fuentes">
+  <link rel="stylesheet" href="../marca/negro-marley.css?v=20261204visual">
   <style>
     .mailbox{{padding:28px 0 56px}}
     .mailbox-header{{display:flex;align-items:center;gap:18px;margin:0 0 26px}}

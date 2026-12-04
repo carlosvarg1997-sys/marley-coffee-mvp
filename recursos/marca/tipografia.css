@@ -7,8 +7,8 @@
 }
 
 :root {
-  --mc-title: Festivo, Impact, sans-serif;
   --mc-copy: Fabriga, Arial, sans-serif;
+  --mc-title: Festivo, var(--mc-copy);
 }
 
-:where(body, button, input, select, textarea, pre, code, kbd, samp) { font-family: var(--mc-copy); }
+:where(html, body, button, input, select, textarea, pre, code, kbd, samp) { font-family: var(--mc-copy); }

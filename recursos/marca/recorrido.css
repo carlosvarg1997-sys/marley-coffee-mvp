@@ -51,25 +51,29 @@ body[data-current="C02"] #app .m5 .m5-top { position: relative !important; z-ind
 #app :is(#condiciones,#negocios,#insumos,#maquinas,#servicios) { scroll-margin-top: 116px; }
 #app #condiciones .r5-strip-title:focus-visible { outline: 2px solid var(--mc-ink); outline-offset: 4px; }
 
-#app .mc-proceso { display: grid; gap: 12px; color: var(--mc-ink); }
+#app .mc-proceso { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; gap: 16px; margin-block: 18px 28px; color: var(--mc-ink); }
 #app :is(.mc-proceso [hidden],.mc-proceso-controles[hidden]) { display: none !important; }
-#app .mc-proceso-escenario { display: grid; gap: 8px; }
-#app .mc-proceso[data-mc-listo] .mc-proceso-escenario { min-height: 162px; }
+#app .mc-proceso-nav { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; min-width: 0; }
+#app .mc-proceso-escenario { display: grid; min-width: 0; gap: 16px; }
 #app .mc-proceso-ficha {
   display: grid;
-  align-content: center;
-  gap: 9px;
+  align-items: center;
+  gap: 14px;
   min-width: 0;
   padding: clamp(16px,3vw,32px);
-  border: 1px solid var(--mc-line);
-  border-inline-start: 3px solid var(--mc-yellow);
-  border-radius: 12px;
-  background: #fafafa;
+  border: 1px solid #d6d6d6;
+  border-radius: 14px;
+  background: #fff;
+  scroll-margin-top: max(125px,34vh);
 }
-#app .mc-proceso-ficha > :is(h3,p) { margin: 0; }
-#app .mc-proceso-ficha > h3 { font-size: clamp(21px,2.5vw,32px); line-height: 1.12; }
-#app .mc-proceso-ficha > p { font-size: 16px; line-height: 1.4; max-width: 55ch; }
-#app .mc-proceso-ficha .mc-proceso-precio { font-weight: 700 !important; font-synthesis: weight; }
+#app .mc-proceso-ficha.is-current { border-color: #171717; }
+#app .mc-proceso-texto { display: grid; gap: 9px; min-width: 0; }
+#app .mc-proceso-texto > :is(h3,p) { margin: 0; }
+#app .mc-proceso-texto > h3 { font-size: clamp(24px,3vw,42px); line-height: 1.08; }
+#app .mc-proceso-numero { font-size: 13px; }
+#app .mc-proceso-ficha .mc-proceso-precio { font-size: clamp(22px,3vw,32px); font-weight: 700 !important; font-synthesis: weight; white-space: nowrap; }
+#app .mc-proceso-ficha img { display: block; width: 100%; aspect-ratio: 16/10; border-radius: 8px; object-fit: cover; }
+#app .mc-proceso-ficha:first-child img { object-fit: contain; background: #f2f2f2; }
 #app #condiciones .mc-proceso-ficha .cmp-detalle-c { margin: 0 !important; padding: 0; }
 #app .mc-proceso-ficha .cmp-detalle-c > summary {
   display: inline-flex;
@@ -106,15 +110,19 @@ body[data-current="C02"] #app .m5 .m5-top { position: relative !important; z-ind
   font-synthesis: weight;
   cursor: pointer;
 }
-#app .mc-proceso-opciones button { display: flex; justify-content: center; align-items: center; gap: 6px; text-align: left; }
+#app .mc-proceso-opciones button { display: flex; justify-content: center; align-items: center; gap: 6px; min-width: 0; text-align: center; }
 #app .mc-proceso-opciones button span { font-variant-numeric: tabular-nums; }
 #app .mc-proceso .mc-proceso-opciones button[aria-pressed="true"] { border-color: var(--mc-ink); background: #fff3c8; }
 #app :is(.mc-proceso button,.mc-compara-controles button,#mc-compara-lista):focus-visible { outline: 2px solid var(--mc-ink); outline-offset: 2px; }
-#app .mc-proceso-controles { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; font-size: 14px; }
+#app .mc-proceso-controles { display: grid; grid-template-columns: max-content minmax(0,1fr) max-content; align-items: center; gap: 8px; font-size: 14px; }
+#app .mc-proceso-controles > span { min-width: 0; text-align: center; line-height: 1.3; }
 #app .mc-proceso-controles button:last-child { justify-self: end; }
 #app .mc-proceso-controles button:first-child { justify-self: start; }
-#app .mc-proceso-controles button:not(:disabled):hover { border-color: var(--mc-ink); }
-#app .mc-proceso-controles button:disabled { opacity: .48; cursor: default; }
+#app .mc-proceso-controles button:not(:disabled,[aria-disabled="true"]):hover { border-color: var(--mc-ink); }
+#app .mc-proceso-controles button:is(:disabled,[aria-disabled="true"]) { opacity: .48; cursor: default; }
+#app .mc-proceso-nav .mc-proceso-controles { grid-template-columns: repeat(2,minmax(0,1fr)); }
+#app .mc-proceso-nav .mc-proceso-controles > [data-mc-estado] { grid-column: 1 / -1; grid-row: 1; text-align: start; }
+#app .mc-proceso-nav .mc-proceso-controles > button { justify-self: stretch; min-width: 0; }
 #app #mc-compara-lista { position: relative; }
 #app .mc-compara-controles { margin-top: 8px; }
 
@@ -135,14 +143,8 @@ body[data-current="C02"] #app .m5 .m5-top { position: relative !important; z-ind
   padding: 0;
   clip-path: inset(50%);
 }
-@media (min-width: 900px) {
-  #app .mc-proceso[data-mc-listo] { grid-template-columns: minmax(160px,.7fr) minmax(0,2.1fr); }
-  #app .mc-proceso-opciones { grid-template-columns: minmax(0,1fr); }
-  #app .mc-proceso-opciones button { justify-content: flex-start; padding-inline: 14px; }
-  #app .mc-proceso-controles { grid-column: 2; }
-}
 @media (max-width: 380px) {
-  #app .mc-proceso-opciones button { flex-direction: column; gap: 2px; padding-inline: 4px; text-align: center; }
+  #app .mc-proceso-opciones button { flex-direction: column; gap: 2px; padding-inline: 4px; }
 }
 
 .mc-solo-lectura { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -156,32 +158,8 @@ body[data-current="C02"] #app .m5 .m5-top { position: relative !important; z-ind
   }
 }
 
-/* Las fichas avanzan con el scroll nativo. El menú acompaña al costado solo cuando hay espacio. */
-#app .mc-proceso { grid-template-columns: minmax(0,1fr); align-items: start; margin-block: 18px 28px; }
-#app .mc-proceso-nav { display: grid; gap: 10px; }
-#app .mc-proceso-escenario { min-width: 0; gap: 16px; }
-#app .mc-proceso-ficha {
-  display: grid;
-  align-items: center;
-  gap: 14px;
-  border: 1px solid #d6d6d6;
-  border-radius: 14px;
-  background: #fff;
-  scroll-margin-top: max(125px,34vh);
-}
-#app .mc-proceso-ficha.is-current { border-color: #171717; }
-#app .mc-proceso-texto { display: grid; gap: 9px; min-width: 0; }
-#app .mc-proceso-texto > :is(h3,p) { margin: 0; }
-#app .mc-proceso-texto > h3 { font-size: clamp(24px,3vw,42px); line-height: 1.01; }
-#app .mc-proceso-numero { font-size: 13px; }
-#app .mc-proceso-precio { font-size: clamp(22px,3vw,32px); white-space: nowrap; }
-#app .mc-proceso-ficha img { display: block; width: 100%; aspect-ratio: 16/10; border-radius: 8px; object-fit: cover; }
-#app .mc-proceso-ficha:first-child img { object-fit: contain; background: #f2f2f2; }
-#app .mc-proceso-controles button[aria-disabled="true"] { opacity: .48; cursor: default; }
 #app #negocios { margin-block: 28px 12px; }
 #app .mc-compare-head > h2 { margin: 0; }
-body[data-current="C02"] #app .cmp-home-maquina img { height: auto; aspect-ratio: 8/5; object-fit: contain; background: #f4f4f4; }
-#app .cmp-home-maquina [data-mc-machine-open] { align-self: end; justify-self: start; min-height: 44px; width: fit-content; }
 
 #app .mc-pack-showcase {
   width: calc(100% - clamp(32px,8vw,104px));
@@ -194,18 +172,19 @@ body[data-current="C02"] #app .cmp-home-maquina img { height: auto; aspect-ratio
 #app .mc-conversacion-entrada {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  grid-column: 1 / -1;
   gap: 14px 28px;
   align-items: center;
   padding: clamp(16px, 3vw, 28px);
   border: 1px solid #d9cdb3;
   border-left: 4px solid #edc225;
   border-radius: 10px;
-  background: #fff9ee;
+  background: #f7f7f7;
   color: #191614;
 }
 #app .mc-conversacion-entrada h3 { margin: 0 0 6px; font-size: clamp(22px, 2.2vw, 31px); line-height: 1.08; }
 #app .mc-conversacion-entrada p { margin: 0; color: #483f35; max-width: 55ch; }
-#app .mc-conversacion-entrada button { min-height: 46px; justify-self: start; }
+#app .mc-conversacion-entrada button { min-height: 46px; justify-self: start; max-width: 100%; white-space: normal; }
 #app .mc-pack-header :is(h2,p) { margin: 0; }
 #app #insumos .mc-pack-header h2 { font-size: clamp(32px,4.5vw,62px) !important; line-height: 1; }
 #app .mc-pack-header p { margin-top: 8px; }
@@ -278,15 +257,30 @@ body:has(.mc-maquina-detalle[open]) { overflow: hidden; }
 #app .mc-home-recursos > .mc-motion-choice { justify-self: start; width: max-content; }
 
 @media (min-width: 1024px) {
-  #app .mc-proceso[data-mc-listo] { grid-template-columns: minmax(188px,.66fr) minmax(0,2.34fr); gap: 22px; }
+  #app .mc-proceso[data-mc-listo] { grid-template-columns: minmax(240px,.75fr) minmax(0,2.25fr); gap: 22px; }
   #app .mc-proceso-nav { position: sticky; top: 118px; }
+  #app .mc-proceso-opciones { grid-template-columns: minmax(0,1fr); }
+  #app .mc-proceso-opciones button { justify-content: flex-start; padding-inline: 14px; text-align: start; }
   #app .mc-proceso-ficha { grid-template-columns: minmax(0,1fr) minmax(0,1.2fr); padding: 20px; min-height: 225px; }
   #app #mc-paso-carga img { grid-column: 1; grid-row: 1; }
   #app #mc-paso-carga .mc-proceso-texto { grid-column: 2; }
 }
 @media (max-width: 1023px) {
-  #app .mc-proceso[data-mc-listo] { grid-template-columns: minmax(0,1fr); }
-  #app .mc-proceso-nav .mc-proceso-controles { grid-column: 1; }
+  #app .mc-proceso { display: block; }
+  #app .mc-proceso-nav { display: contents; }
+  #app .mc-proceso-opciones { margin-bottom: 8px; }
+  #app .mc-proceso-nav .mc-proceso-controles {
+    position: sticky;
+    top: max(4px,env(safe-area-inset-top));
+    z-index: 3;
+    grid-template-columns: max-content minmax(0,1fr) max-content;
+    margin-bottom: 14px;
+    padding: 4px;
+    border: 1px solid #dedede;
+    border-radius: 10px;
+    background: #fff;
+  }
+  #app .mc-proceso-nav .mc-proceso-controles > [data-mc-estado] { grid-column: auto; grid-row: auto; text-align: center; }
   .mc-pack-lista { --mc-producto-ancho: calc((100% - 24px) / 3); gap: 12px; }
 }
 @media (max-width: 640px) {

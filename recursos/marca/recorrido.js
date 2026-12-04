@@ -6,6 +6,7 @@
   let activeSection = '';
   let sectionFromURL = new URLSearchParams(location.search).get('seccion');
   let processStep = 0;
+  let scheduleProcessScroll;
   let introPlayed = false;
   let endIntro;
   try { if (sessionStorage.getItem('marley.movimiento') === 'off') document.documentElement.dataset.motion = 'off'; } catch (_) { /* preferencia del sistema disponible */ }
@@ -77,6 +78,9 @@
     const next = controls.querySelector('[data-mc-siguiente]');
     const status = controls.querySelector('[data-mc-estado]');
     const last = buttons.length - 1;
+    let frame = 0;
+    let jumpTarget = null;
+    let jumpTimeout;
 
     function select(index) {
       if (index === processStep && process.dataset.mcListo) return;
@@ -88,11 +92,33 @@
       status.textContent = 'Paso ' + (index + 1) + ' de ' + cards.length;
     }
 
+    function followScroll() {
+      frame = 0;
+      if (!process.isConnected) return;
+      const readingLine = innerHeight * .55;
+      const index = cards.findIndex(card => {
+        const box = card.getBoundingClientRect();
+        return box.top <= readingLine && box.bottom > readingLine;
+      });
+      if (index < 0 || (jumpTarget !== null && jumpTarget !== index)) return;
+      jumpTarget = null;
+      select(index);
+    }
+    scheduleProcessScroll = (manual = false) => {
+      if (manual) jumpTarget = null;
+      if (!frame && process.isConnected) frame = requestAnimationFrame(followScroll);
+    };
     const jump = index => {
       const target = cards[index];
       if (!target) return;
+      jumpTarget = index;
       select(index);
       target.scrollIntoView({ block: 'start', behavior: canAnimate() ? 'smooth' : 'instant' });
+      clearTimeout(jumpTimeout);
+      jumpTimeout = setTimeout(() => {
+        jumpTarget = null;
+        if (process.isConnected) scheduleProcessScroll();
+      }, 700);
     };
 
     group.hidden = false;
@@ -115,14 +141,7 @@
       buttons[index].focus({ preventScroll: true });
       jump(index);
     });
-    if ('IntersectionObserver' in window) {
-      const observer = new IntersectionObserver(entries => {
-        if (!process.isConnected) { observer.disconnect(); return; }
-        const current = entries.find(entry => entry.isIntersecting);
-        if (current) select(cards.indexOf(current.target));
-      }, { rootMargin: '-38% 0px -61% 0px' });
-      cards.forEach(card => observer.observe(card));
-    }
+    scheduleProcessScroll();
   }
 
   function selectSection(id) {
@@ -375,5 +394,9 @@
   });
 
   window.MarleyRecorrido = { mount, selectSection, reveal, confirmChange };
+  window.addEventListener('scroll', () => scheduleProcessScroll?.(), { passive: true });
+  window.addEventListener('resize', () => scheduleProcessScroll?.());
+  window.addEventListener('wheel', () => scheduleProcessScroll?.(true), { passive: true });
+  window.addEventListener('touchmove', () => scheduleProcessScroll?.(true), { passive: true });
   mount(document.getElementById('app'));
 })();

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head>
-<link rel="stylesheet" href="recursos/marca/tipografia.css?v=20261203fuentes"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="description" content="Café orgánico, insumos y máquina de café en comodato para restaurantes, hoteles, cafeterías y oficinas. Elige tus productos o calcula tu solución en un minuto."><title>Café para empresas con máquina en comodato | Marley Coffee Empresas</title>
+<link rel="stylesheet" href="recursos/marca/tipografia.css?v=20261204visual"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="description" content="Café orgánico, insumos y máquina de café en comodato para restaurantes, hoteles, cafeterías y oficinas. Elige tus productos o calcula tu solución en un minuto."><title>Café para empresas con máquina en comodato | Marley Coffee Empresas</title>
 <script>if(window.frameElement?.classList.contains('ag-journey-frame'))window.frameElement.dispatchEvent(new Event('marley:marco-preparado'));</script>
 <link rel="preconnect" href="https://coffeemarleycl.vtexassets.com" crossorigin><link rel="icon" type="image/webp" href="recursos/marca/logo.webp"><link rel="preload" as="font" type="font/ttf" crossorigin href="https://coffeemarleycl.vtexassets.com/assets/vtex/assets-builder/coffeemarleycl.a21/2.0.3/Festivo/Festivo___482a8574c9946a734d1fb5e58c3b78d7.ttf"><link rel="preload" as="font" type="font/ttf" crossorigin href="https://coffeemarleycl.vtexassets.com/assets/vtex/assets-builder/coffeemarleycl.a21/2.0.3/Pressura/GT-Pressura___226f58ab113a6d821def90a7d6dc2427.ttf"><script>(function(){var h=(location.hash||'').slice(1);if(h==='C02'||h===''){var m=matchMedia('(max-width:767px)').matches,l=document.createElement('link');l.rel='preload';l.as='image';l.href='recursos/escenas/hero/'+(m?'poster_m':'poster')+'.webp';l.fetchPriority='high';document.head.appendChild(l);}})();</script>
 <style>
@@ -13223,7 +13223,7 @@ body[data-current="R02"] .m5-roles-head h1{color:#171717!important}
     }
     const maquinas = Object.entries(DATA.offer.maquinas).map(([id, m]) => {
       const compradores = (D.BUSINESS_ORDER || []).filter(key => D.BUSINESS[key].machine === id).map(key => key === 'OCS' ? 'Oficinas' : key);
-      return '<article class="mc-card cmp-home-maquina"><img src="' + FOTO_PENDIENTE + '" data-comodato-foto="recursos/maquinas/' + id + '_foto.webp" alt="' + esc(m.nombre) + '" width="240" height="165" loading="lazy" decoding="async" data-zoom data-zoom-grupo="maquinas">' +
+      return '<article class="mc-card cmp-home-maquina"><figure class="mc-maquina-foto"><img src="' + FOTO_PENDIENTE + '" data-comodato-foto="recursos/maquinas/' + id + '_foto.webp" alt="' + esc(m.nombre) + '" width="240" height="165" loading="lazy" decoding="async" data-zoom data-zoom-grupo="maquinas"></figure>' +
       '<h4>' + esc(m.nombre) + '</h4><p class="cmp-maquina-buyer">' + esc(compradores.join(' · ')) + '</p><p>' + esc(m.linea) + '</p>' +
       '<dl><div><dt>Capacidad</dt><dd>' + esc(m.tazas) + '</dd></div><div><dt>Atención</dt><dd>' + esc(id === 'bar' ? 'Con barista' : m.atencion) + '</dd></div></dl><button type="button" class="mc-btn mc-btn--sec" data-mc-machine-open="' + esc(id) + '">Ver ' + esc(m.nombre) + '</button></article>';
     }).join('');
@@ -25318,9 +25318,9 @@ body[data-current="C09"] #m4-main{padding-bottom:24px!important}
   }, true);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && overlayEl && !overlayEl.hidden) closeMail(); });
 })();
-</script><link rel="stylesheet" href="recursos/marca/piloto-premium.css?v=20261203fuentes"><link rel="stylesheet" href="recursos/marca/componentes.css?v=20261203conversacion"><link rel="stylesheet" href="recursos/marca/recorrido.css?v=20261203conversacion">
+</script><link rel="stylesheet" href="recursos/marca/piloto-premium.css?v=20261203fuentes"><link rel="stylesheet" href="recursos/marca/componentes.css?v=20261204visual"><link rel="stylesheet" href="recursos/marca/recorrido.css?v=20261204visual">
 <script src="recursos/calculadora-contexto.js?v=20261203conversacion" defer></script>
-<script src="recursos/marca/recorrido.js?v=20261203conversacion" defer></script>
+<script src="recursos/marca/recorrido.js?v=20261204visual" defer></script>
 <script>
 (() => {
   const app = document.getElementById('app');
@@ -25340,9 +25340,9 @@ body[data-current="C09"] #m4-main{padding-bottom:24px!important}
     requested = true;
     const style = document.createElement('link');
     style.rel = 'stylesheet';
-    style.href = 'crm/crm-v2.css?v=20261203conversacion';
+    style.href = 'crm/crm-v2.css?v=20261204visual';
     const script = document.createElement('script');
-    script.src = 'crm/crm-v2.js?v=20261203conversacion';
+    script.src = 'crm/crm-v2.js?v=20261204visual';
     document.head.append(style, script);
   }
   window.addEventListener('hashchange', loadCrm);

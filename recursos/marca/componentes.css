@@ -1,5 +1,5 @@
 /* Marley Empresas. Capa final de botones, precios, tarjetas, pestañas y chips. */
-@import url("tipografia.css?v=20261203fuentes");
+@import url("tipografia.css?v=20261204visual");
 :root {
   --mc-ink: #161616;
   --mc-paper: #fff;
@@ -280,24 +280,51 @@ body[data-current="C02"] #app #condiciones .ux-strip-item {
   scroll-snap-type: x mandatory;
   padding: 2px 2px 10px;
 }
+@media (min-width: 768px) {
+  #app .cmp-home-maquinas { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+}
+@media (min-width: 1024px) {
+  #app .cmp-home-maquinas { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
 #app .cmp-home-maquina {
   scroll-snap-align: start;
-  display: grid;
-  gap: 8px;
-  flex: 0 0 86%;
-  grid-template-rows: auto auto auto 1fr auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 0 0 100%;
+  min-width: 0;
 }
-#app .cmp-home-maquina img { width: 100%; min-width: 0; aspect-ratio: 16/9; max-height: 116px; }
+#app .mc-maquina-foto {
+  width: 100%;
+  aspect-ratio: 8 / 5;
+  flex: none;
+  position: relative;
+  margin: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f2f2f2;
+}
+#app .cmp-home-maquina .mc-maquina-foto img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  object-fit: contain;
+  object-position: center;
+}
 #app .cmp-home-maquina :is(h4,p,dl,dd) { margin: 0; }
 #app .cmp-home-maquina h4 { font-size: 22px; }
 #app .cmp-home-maquina :is(p,dl) { font-size: 14px; line-height: 1.35; }
 #app .cmp-home-maquina dl {
   display: grid;
-  grid-template-columns: auto minmax(0,1fr);
-  gap: 4px 8px;
+  gap: 4px;
   padding-top: 8px;
   border-top: 1px solid var(--mc-line);
 }
+#app .cmp-home-maquina dl > div { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 8px; }
+#app .cmp-home-maquina [data-mc-machine-open] { align-self: flex-start; margin-top: auto; min-height: 44px; }
 #app #condiciones .ux-strip-item > div { min-width: 0; }
 #app #condiciones .ux-strip-item h3 { font-size: 16px; line-height: 1.18; }
 #app .cmp-home-maquina dt { color: var(--mc-muted); }
@@ -374,8 +401,6 @@ body[data-current] #app .r3-step-guide li > span {
   body[data-current="C02"] #app .ux-hero-scroll > .ux-hero-stage { height: 312px !important; min-height: 0 !important; }
   body[data-current="C02"] #app #condiciones { gap: 12px; }
   #app .cmp-condiciones { grid-template-columns: repeat(3,minmax(0,1fr)); }
-  #app .cmp-home-maquinas { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
-  #app .cmp-home-maquina img { max-height: 102px; }
   body[data-current="C02"] #app #negocios { padding-block: 0 !important; }
   body[data-current="C02"] #app #panel-biz {
     display: grid;
@@ -434,7 +459,6 @@ body[data-current] #app .r3-step-guide li > span {
   body[data-current="C02"] #app #condiciones { gap: 12px; padding-block: 16px !important; }
   body[data-current="C02"] #app #panel-biz .ux-buyer-copy { gap: 6px; }
   body[data-current="C02"] #app .m5-foot { padding-block: 16px !important; }
-  #app .cmp-home-maquina img { max-height: 104px; }
   body[data-current="C02"] #app #negocios { padding-block: 0 !important; margin-top: 40px !important; }
   body[data-current="C02"] #app #panel-biz { margin-top: 16px !important; }
   body[data-current="C02"] #app .cmp-opciones { margin-inline: 20px; border-radius: 12px; }
@@ -673,18 +697,8 @@ body[data-current="C02"] #app .ux-hero-scroll .ux-hero-copy { z-index: 6; }
 
 /* 3 y 4 · Fotos de máquina: marcador neutro mientras no cargan y
    tamaño legible dentro de las tarjetas de C02. */
-#app .cmp-home-maquina img,
 #app #panel-biz .ux-buyer-photo,
 #app .cmp-pack .cmp-maquina img { background: #F2F2F2; }
-@media (min-width: 768px) {
-  #app .cmp-home-maquina img {
-    width: 100%;
-    height: 140px;
-    max-height: none;
-    aspect-ratio: auto;
-    object-fit: contain;
-  }
-}
 
 /* DS5 · La portada de C02 conserva su tope de alto (1.800 px en escritorio y
    2.500 en celular) sin quitar aire: el alto se gana en la foto de 140 px, en
@@ -777,8 +791,6 @@ body[data-current="C02"] #app .ux-hero-scroll .ux-hero-copy { z-index: 6; }
   .mc-compare-media { grid-template-columns: minmax(0,3.6fr) minmax(0,1fr); align-items: center; }
   .mc-compare-media .mc-machine-scene { grid-column: 2; grid-row: 1; }
   .mc-compare-media .cmp-home-maquinas { grid-column: 1; grid-row: 1; min-width: 0; }
-  /* 26-nov (Claude): 104 px deja C02 bajo el tope de 1.800 px en escritorio sin tocar el aire (antes medía 1.801). */
-  #app .mc-compare-media .cmp-home-maquina img { height: 104px; }
   body[data-current="C02"] #app #m4-main #negocios { margin-top: 42px !important; }
 }
 @media (max-width: 374px) {
@@ -916,22 +928,6 @@ body[data-current="C02"] #app .r3-c02-end-actions {
 body[data-current="C02"] #app .mc-compare-media {
   display: block;
 }
-body[data-current="C02"] #app .cmp-home-maquina {
-  display: grid;
-  grid-template-rows: 104px auto minmax(38px,auto) 1fr auto;
-  gap: 8px;
-  height: auto;
-}
-body[data-current="C02"] #app .cmp-home-maquina img {
-  width: 100%;
-  height: 104px;
-  object-fit: contain;
-  background: #fff;
-}
-body[data-current="C02"] #app .cmp-home-maquina :is(h4,p,dl) { margin: 0; }
-body[data-current="C02"] #app .cmp-home-maquina dl { display: grid; grid-template-columns: 1fr; gap: 4px; }
-body[data-current="C02"] #app .cmp-home-maquina dl > div { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 8px; }
-body[data-current="C02"] #app .cmp-home-maquina dd { margin: 0; text-align: right; }
 body[data-current="C02"] #app #negocios #panel-biz {
   display: block;
   min-height: 0 !important;
@@ -1005,7 +1001,6 @@ body[data-current="C02"] #app .mc-home-recursos > .r3-c02-end-actions { margin-t
   body[data-current="C02"] #app #condiciones > * { width: 100%; max-width: none; margin-inline: 0 !important; }
   body[data-current="C02"] #app #condiciones { background: #fff; }
   body[data-current="C02"] #app .m5-c02 #m4-main > .ux-hero .ux-hero-copy { margin-inline: 24px !important; }
-  body[data-current="C02"] #app .cmp-home-maquinas { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; margin-inline: 0; }
   body[data-current="C02"] #app .m5-c02 #m4-main > #negocios { margin: 0 !important; }
   body[data-current="C02"] #app .mc-home-recursos { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; align-items: start; }
   body[data-current="C02"] #app .mc-home-recursos > :is(h2,.r3-c02-end-actions) { grid-column: 1 / -1; }

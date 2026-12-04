@@ -17,7 +17,7 @@
     ],
     marketing: [
       ['R11', 'Hoy', 'home'], ['R12', 'Leads', 'people'],
-      ['R18', 'Postventa', 'check'], ['R19', 'Recomendados', 'campaign'],
+      ['R18', 'Postventa', 'check'], ['R19', 'Referidos', 'campaign'],
       ['R13', 'Campañas y contenido', 'campaign']
     ],
     jefatura: [
@@ -45,7 +45,7 @@
     R16: { role: 'marketing', page: 'marketingRecover', menu: 'R12', title: 'Recuperar' },
     R17: { role: null, page: 'buyerCRM', menu: 'R14', title: 'CRM por comprador' },
     R18: { role: 'marketing', page: 'marketingPostventa', menu: 'R18', title: 'Postventa' },
-    R19: { role: 'marketing', page: 'marketingReferrals', menu: 'R19', title: 'Recomendados' }
+    R19: { role: 'marketing', page: 'marketingReferrals', menu: 'R19', title: 'Referidos' }
   };
   const ICON = {
     home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -778,7 +778,7 @@
       + block(`Leads por calificar${ready.length ? ` · ${ready.length}` : ''}`, '', leadBody)
       + block('Invitaciones a reseña', '', reviewBody)
       + block('Campañas y contenido', '', primary('Ver medios', 'abrir-medios'))
-      + `<details class="crm2-fold"><summary>Resumen de satisfacción y NPS</summary><div class="crm2-fold-body"><p><b>${nps.n ? `NPS ${nps.nps > 0 ? '+' : ''}${nps.nps}` : 'NPS pendiente'}</b> · meta 52 · ${nps.promoters} promotor(es), ${nps.passives} pasivo(s), ${nps.detractors} detractor(es) de ${nps.n} respuesta(s).</p><p><a href="#R18" data-c2-go="R18">Abrir Postventa</a> · <a href="#R19" data-c2-go="R19">Abrir Recomendados</a></p><p class="crm2-small-note">El NPS se calcula con las respuestas del portal; los ejemplos no suman al indicador.</p></div></details>`;
+      + `<details class="crm2-fold"><summary>Resumen de satisfacción y NPS</summary><div class="crm2-fold-body"><p><b>${nps.n ? `NPS ${nps.nps > 0 ? '+' : ''}${nps.nps}` : 'NPS pendiente'}</b> · meta 52 · ${nps.promoters} promotor(es), ${nps.passives} pasivo(s), ${nps.detractors} detractor(es) de ${nps.n} respuesta(s).</p><p><a href="#R18" data-c2-go="R18">Abrir Postventa</a> · <a href="#R19" data-c2-go="R19">Abrir Referidos</a></p><p class="crm2-small-note">El NPS se calcula con las respuestas del portal; los ejemplos no suman al indicador.</p></div></details>`;
   }
   // Postventa (Marketing): satisfacción, NPS, detractores con su ayuda y seguimiento. Un flujo, una pestaña.
   function marketingPostventa() {
@@ -1447,6 +1447,15 @@
       fold('Catálogo de correos · 12 piezas', '[data-a1-email-catalog]');
   }
 
+  const mobileNav = matchMedia('(max-width: 640px)');
+  const shellStyle = document.documentElement.style;
+  function updateNavHeight(sidebar) {
+    if (!sidebar || !mobileNav.matches) shellStyle.removeProperty('--crm2-mobile-nav-height');
+    else shellStyle.setProperty('--crm2-mobile-nav-height', Math.ceil(sidebar.getBoundingClientRect().height) + 'px');
+  }
+  const navObserver = window.ResizeObserver ? new ResizeObserver(entries => updateNavHeight(entries[0]?.target)) : null;
+  mobileNav.addEventListener('change', () => updateNavHeight(root()?.querySelector('.crm2-sidebar')));
+
   function render() {
     const host = root();
     if (!host) return;
@@ -1456,7 +1465,13 @@
     const focusedGuide = previousGuide?.querySelector('summary') === focused;
     const focusedHeading = focused?.matches('#crm-v2-root .crm2-page-head h1');
     const focusedReviews = focused?.matches('#crm-v2-root .crm2-review-list h2');
-    if (!active()) { host.hidden = true; document.body.classList.remove('crm-v2-active'); return; }
+    if (!active()) {
+      navObserver?.disconnect();
+      updateNavHeight(null);
+      host.hidden = true;
+      document.body.classList.remove('crm-v2-active');
+      return;
+    }
     host.hidden = false;
     document.body.classList.add('crm-v2-active');
     let route = ROUTE[localRoute()] ? localRoute() : 'R00';
@@ -1471,6 +1486,10 @@
     if (route === 'R17' && role === 'ventas') { /* route is preserved for legacy CRM por comprador */ }
     host.innerHTML = renderRoute(route, role);
     host.dataset.crmRendered = route;
+    const sidebar = host.querySelector('.crm2-sidebar');
+    navObserver?.disconnect();
+    updateNavHeight(sidebar);
+    if (sidebar) navObserver?.observe(sidebar);
     const guide = host.querySelector('[data-crm2-guia]');
     if (guide && previousRoute === route && previousGuide?.open) guide.open = true;
     if (guide && previousRoute === route && focusedGuide) guide.querySelector('summary').focus({ preventScroll: true });
