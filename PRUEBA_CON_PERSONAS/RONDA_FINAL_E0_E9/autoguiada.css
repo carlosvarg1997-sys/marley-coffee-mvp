@@ -18,7 +18,7 @@ button:disabled { cursor:not-allowed; }
 .ag-brand-word small { display:block; margin-top:3px; color:var(--ag-muted); font:400 .74rem/1.3 var(--mc-copy); letter-spacing:0; text-transform:none; }
 .ag-signature { height:4px; width:100%; margin:0 0 20px; background:linear-gradient(90deg,#376A3C 0 33.33%,#F3C900 33.33% 66.66%,#B33A2D 66.66% 100%); }
 h1,h2,h3 { overflow-wrap:anywhere; }
-.ag-title { max-width:24ch; margin:0 0 14px; color:var(--ag-text); font:500 clamp(1.95rem,3.8vw,3.1rem)/1.06 "Festivo",Impact,sans-serif; letter-spacing:-.015em; text-transform:uppercase; }
+.ag-title { max-width:24ch; margin:0 0 14px; color:var(--ag-text); font:500 clamp(1.95rem,3.8vw,3.1rem)/1.06 var(--mc-title); letter-spacing:-.015em; text-transform:uppercase; }
 .ag-lede { max-width:74ch; margin:0 0 18px; color:var(--ag-muted); font-size:clamp(.98rem,1.6vw,1.1rem); line-height:1.55; }
 .ag-note { margin:0 0 20px; padding:14px 18px; border-left:3px solid var(--ag-line); background:#171719; color:var(--ag-text); }
 .ag-steps { display:grid; gap:10px; margin:0 0 20px; padding:0; list-style:none; counter-reset:ag-step; }
@@ -26,7 +26,7 @@ h1,h2,h3 { overflow-wrap:anywhere; }
 .ag-steps li::before { content:counter(ag-step,decimal-leading-zero); min-width:34px; color:var(--ag-text); font:500 .9rem/1.4 var(--mc-copy); }
 .ag-card { padding:clamp(18px,2.6vw,26px); border:1px solid var(--ag-line); border-radius:12px; background:var(--ag-panel); }
 .ag-card + .ag-card { margin-top:16px; }
-.ag-card h2,.ag-card h3 { margin:0 0 10px; font:500 clamp(1.2rem,2.4vw,1.55rem)/1.12 "Festivo",Impact,sans-serif; text-transform:uppercase; }
+.ag-card h2,.ag-card h3 { margin:0 0 10px; font:500 clamp(1.2rem,2.4vw,1.55rem)/1.12 var(--mc-title); text-transform:uppercase; }
 .ag-card p { margin:0; color:var(--ag-muted); line-height:1.5; }
 .ag-check { display:flex; gap:12px; align-items:flex-start; margin:14px 0 16px; padding:8px 0; color:var(--ag-text); }
 .ag-check input { flex:none; width:24px; height:24px; margin:0; accent-color:var(--ag-yellow); }
@@ -43,7 +43,7 @@ h1,h2,h3 { overflow-wrap:anywhere; }
 .ag-status[data-kind="ok"] { color:#C4E7C8; }
 .ag-choice-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:18px 0; }
 .ag-choice { width:100%; min-height:138px; display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; gap:12px; padding:18px 20px; border:1px solid #65656A; border-radius:10px; background:var(--ag-panel); color:var(--ag-text); text-align:left; }
-.ag-choice strong { font:500 clamp(1.2rem,2.3vw,1.65rem)/1.1 "Festivo",Impact,sans-serif; text-transform:uppercase; }
+.ag-choice strong { font:500 clamp(1.2rem,2.3vw,1.65rem)/1.1 var(--mc-title); text-transform:uppercase; }
 .ag-choice span { color:var(--ag-muted); font-size:.92rem; line-height:1.45; }
 .ag-choice[aria-pressed="true"] { border:2px solid #FFFFFF; background:#202023; }
 .ag-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-top:16px; }
@@ -54,7 +54,7 @@ h1,h2,h3 { overflow-wrap:anywhere; }
 .ag-task-progress { color:var(--ag-muted); font:500 .82rem/1.3 var(--mc-copy); letter-spacing:.08em; text-transform:uppercase; overflow-wrap:anywhere; }
 .ag-progress { height:8px; margin:8px 0 20px; overflow:hidden; border-radius:10px; background:#39393D; }
 .ag-progress span { display:block; height:100%; background:var(--ag-text); transition:width .2s ease; }
-.ag-question-title { max-width:28ch; margin:6px 0 18px; color:var(--ag-text); font:500 clamp(1.55rem,3.4vw,2.35rem)/1.12 "Festivo",Impact,sans-serif; }
+.ag-question-title { max-width:28ch; margin:6px 0 18px; color:var(--ag-text); font:500 clamp(1.55rem,3.4vw,2.35rem)/1.12 var(--mc-title); }
 .ag-question-form { margin:0; }
 .ag-fieldset { min-width:0; margin:0; padding:0; border:0; }
 .ag-sr-only { position:absolute!important; width:1px!important; height:1px!important; padding:0!important; margin:-1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0!important; }
@@ -72,7 +72,7 @@ h1,h2,h3 { overflow-wrap:anywhere; }
 .ag-textarea { width:100%; min-height:84px; padding:12px 14px; border:1px solid #7A7A80; border-radius:6px; background:#fff; color:#171717; resize:vertical; }
 .ag-results { min-height:100vh; padding:clamp(24px,4.5vw,48px); }
 .ag-results-inner { width:min(100%,1100px); margin:0 auto; }
-.ag-results h1 { max-width:18ch; margin:6px 0 18px; font:500 clamp(1.95rem,4vw,3.15rem)/1.06 "Festivo",Impact,sans-serif; text-transform:uppercase; }
+.ag-results h1 { max-width:18ch; margin:6px 0 18px; font:500 clamp(1.95rem,4vw,3.15rem)/1.06 var(--mc-title); text-transform:uppercase; }
 .ag-kpi-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:20px 0; }
 .ag-kpi { min-height:112px; padding:18px; border:1px solid var(--ag-line); border-radius:10px; background:var(--ag-panel); }
 .ag-kpi strong { display:block; margin-bottom:8px; font:500 clamp(1.45rem,2.8vw,2.15rem)/1.08 var(--mc-copy); }
@@ -194,7 +194,7 @@ h1,h2,h3 { overflow-wrap:anywhere; }
 .ag-eval-form { min-width:0; min-height:0; flex:1 1 auto; display:flex; flex-direction:column; margin:0; overflow:hidden; }
 .ag-eval-body { min-width:0; min-height:0; flex:1 1 auto; overflow-y:auto; overflow-x:hidden; display:grid; gap:16px; align-content:start; padding:clamp(18px,3vw,28px) clamp(18px,3vw,28px) 12px; }
 .ag-eval-foot { flex:none; min-width:0; display:grid; gap:8px; padding:12px clamp(18px,3vw,28px) max(16px,env(safe-area-inset-bottom)); border-top:1px solid #2F2F34; background:var(--ag-bg); }
-.ag-eval-title { margin:0; font:500 clamp(1.45rem,2.6vw,1.9rem)/1.12 "Festivo",Impact,sans-serif; text-transform:uppercase; overflow-wrap:anywhere; }
+.ag-eval-title { margin:0; font:500 clamp(1.45rem,2.6vw,1.9rem)/1.12 var(--mc-title); text-transform:uppercase; overflow-wrap:anywhere; }
 .ag-eval-title:focus { outline:none; }
 .ag-modal-kicker { margin:0; color:var(--ag-yellow); font:500 .8rem/1.3 var(--mc-copy); letter-spacing:.1em; text-transform:uppercase; overflow-wrap:anywhere; }
 .ag-modal-how { margin:0; color:var(--ag-muted); font-size:.95rem; line-height:1.5; overflow-wrap:anywhere; }

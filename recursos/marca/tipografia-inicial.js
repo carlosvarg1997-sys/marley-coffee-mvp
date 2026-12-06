@@ -5,28 +5,28 @@
     root.dataset.mcCrmPending = '';
     setTimeout(() => { delete root.dataset.mcCrmPending; }, 1400);
   }
-  root.dataset.mcCopy = 'system';
-  root.dataset.mcTitle = 'system';
   if (!document.fonts?.load) return;
 
   root.dataset.mcTypePending = '';
-  const families = [
-    { property: 'mcTitle', face: '500 24px Festivo', loaded: false },
-    { property: 'mcCopy', face: '400 16px Fabriga', loaded: false },
-  ];
-  let deadline;
-  const timeout = new Promise(resolve => { deadline = setTimeout(resolve, 400); });
-  const fonts = Promise.allSettled(families.map(async family => {
-    const faces = await document.fonts.load(family.face);
-    family.loaded = faces.some(face => face.status === 'loaded');
-  }));
-
-  // Pick once before revealing text. A late download only helps a future visit.
-  window.marleyTypographyReady = Promise.race([fonts, timeout]).then(() => {
-    clearTimeout(deadline);
-    families.forEach(({ property, loaded }) => {
-      root.dataset[property] = loaded ? 'brand' : 'system';
-    });
+  let settled = false;
+  const reveal = () => {
+    if (settled) return;
+    settled = true;
     delete root.dataset.mcTypePending;
+  };
+  const deadline = setTimeout(reveal, 1500);
+  const waitFonts = async () => {
+    if (document.readyState === 'loading') {
+      await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
+    }
+    await document.fonts.load('500 24px "Festivo"').catch(() => []);
+    await document.fonts.ready;
+  };
+  window.marleyTypographyReady = Promise.race([
+    waitFonts(),
+    new Promise(resolve => setTimeout(resolve, 1500)),
+  ]).then(() => {
+    clearTimeout(deadline);
+    reveal();
   });
 })();

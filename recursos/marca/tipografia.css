@@ -1,14 +1,21 @@
-@font-face{font-family:"Festivo";src:url(https://coffeemarleycl.vtexassets.com/assets/vtex/assets-builder/coffeemarleycl.a21/2.0.3/Festivo/Festivo___482a8574c9946a734d1fb5e58c3b78d7.ttf) format("truetype");font-weight:500;font-display:swap}
 @font-face {
-  font-family: Fabriga;
+  font-family: "Festivo";
+  src: url("./Festivo.woff") format("woff");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Fabriga";
   src: local("Fabriga Regular"), local("Fabriga");
   font-weight: 400;
-  font-display: swap;
+  font-style: normal;
+  font-display: block;
 }
 
 :root {
   --mc-copy: Fabriga, Arial, sans-serif;
-  --mc-title: Festivo, var(--mc-copy);
+  --mc-title: "Festivo", var(--mc-copy);
 }
 
 :where(html, body, button, input, select, textarea, pre, code, kbd, samp) { font-family: var(--mc-copy); }

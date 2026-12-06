@@ -1,5 +1,3 @@
-:root[data-mc-copy="system"] { --mc-copy: Arial, sans-serif; }
-:root[data-mc-title="system"] { --mc-title: var(--mc-copy); }
-:root[data-mc-type-pending] body { visibility: hidden; }
+:root[data-mc-type-pending] body { opacity: 0; }
 :root[data-mc-entry="crm"] #r5-initial { display: none; }
 :root[data-mc-crm-pending] #app { visibility: hidden; }
